@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skills Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#f6f4f0; --panel:#fffdf9; --ink:#1d1b18; --muted:#6f6a62; --line:#e3ded5;
+    --yours:#2b4c7e; --kit:#1f6b63; --third:#8a8478; --warn:#b4541a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+  header{padding:28px 32px 8px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end}
+  h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin-top:4px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);align-items:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .controls{margin-left:auto;display:flex;gap:10px;align-items:center}
+  input[type=search]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;width:220px;font:inherit}
+  label.tg{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+  main{display:flex;gap:20px;padding:12px 32px 40px;align-items:flex-start}
+  #board{position:relative;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  #wires{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+  .cat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px}
+  .cat h2{font-size:13px;margin:0;font-weight:650}
+  .cat p{margin:2px 0 10px;color:var(--muted);font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{position:relative;z-index:3;border:1px solid var(--line);background:#fff;border-left:4px solid var(--c);
+        border-radius:7px;padding:4px 9px;font-size:12.5px;cursor:pointer;user-select:none;transition:opacity .15s,box-shadow .15s}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--b)}
+  .b30{--b:#2f8a4a}.b90{--b:#d39b2a}.bold{--b:#b4541a}.bopened{--b:transparent;box-shadow:inset 0 0 0 1.5px #9a948a}.bnever{--b:transparent;box-shadow:inset 0 0 0 1.5px #d4cec4}
+  body.byuse .chip{border-left-color:var(--line)}
+  body.byuse .chip.u-never,body.byuse .chip.u-opened{opacity:.45}
+  .retired{grid-column:1/-1}
+  .chip .st{font-size:10.5px;color:var(--muted);margin-left:5px}
+  .chip.dead{border-style:dashed;border-left-style:solid}
+  .chip.dead .st{color:var(--warn)}
+  .chip.dim{opacity:.22}
+  .chip.on{box-shadow:0 0 0 2px var(--c)}
+  .chip.rel{box-shadow:0 0 0 1px var(--c)}
+  aside{width:330px;position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13px}
+  aside h3{margin:0 0 2px;font-size:16px}
+  aside .meta{color:var(--muted);font-size:12px;margin-bottom:10px}
+  aside code{font-size:11.5px;word-break:break-all;background:#f1ede6;padding:2px 4px;border-radius:4px}
+  aside ul{margin:4px 0 10px;padding-left:18px}
+  aside .k{font-weight:600;font-size:12px;margin-top:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  aside a{color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
+  .empty{color:var(--muted)}
+  .tabs{display:flex;gap:4px;padding:0 32px;margin-top:6px}
+  .tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--muted)}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .view{flex:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+  .brand h2{font-size:15px}
+  .brand .where{font-size:11.5px;color:var(--muted);margin:2px 0 10px;word-break:break-all}
+  .brand h4{margin:12px 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .brand ul{margin:0;padding-left:18px;font-size:12.5px}
+  .brand .gap{color:var(--warn)}
+  .rulefile{font-size:11.5px;color:var(--muted);word-break:break-all}
+  .tt td,.tt th{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--line);font-size:12.5px}
+  .tt{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:18px}
+  .tt th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
+  .tt q{font-style:italic}
+  h3.pr{font-size:13px;margin:0 0 8px}
+  @media (max-width:900px){main{flex-direction:column}aside{width:100%;position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Skills Map</h1>
+    <div class="sub">Every skill found on this computer on __DATE__ · __COUNT__ entries · click one to see what it does and what it links to</div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--yours)"></i>Made by you</span>
+    <span><i class="sw" style="background:var(--kit)"></i>Your skill pack</span>
+    <span><i class="sw" style="background:var(--third)"></i>Installed from others</span>
+    <span style="color:var(--warn)">dashed = not loading anywhere</span>
+    <span><i class="dot b30"></i>used in last 30 days</span>
+    <span><i class="dot b90"></i>31–90 days</span>
+    <span><i class="dot bold"></i>over 90 days</span>
+    <span><i class="dot bopened"></i>only opened, never called</span>
+    <span><i class="dot bnever"></i>never used in the logs</span>
+  </div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search skills">
+    <label class="tg"><input type="checkbox" id="all"> Show all links</label>
+    <label class="tg"><input type="checkbox" id="use"> Fade unused</label>
+  </div>
+</header>
+<nav class="tabs"><button data-v="job" class="on">By job</button><button data-v="brand">By brand</button><button data-v="test">To test</button></nav>
+<main>
+  <div class="view" id="v-job"><div id="board"><svg id="wires"></svg></div></div>
+  <div class="view" id="v-brand" hidden><div class="grid" id="brands"></div></div>
+  <div class="view" id="v-test" hidden><div id="totest"></div></div>
+  <aside id="info"><div class="empty">Click a skill to see what it does, where it lives, and what it connects to.<br><br>
+    Solid lines: one skill uses or names the other. Dashed lines: two versions of the same skill.</div></aside>
+</main>
+<script>
+const G = __DATA__;
+const COL = {yours:'var(--yours)', kit:'var(--kit)', 'third-party':'var(--third)'};
+const STATUS = {archived:'archived', global:'', project:'project only', 'not-installed':'not installed', 'not-loaded':'not loaded'};
+const STATUS_LONG = {archived:'Archived: moved out of the skills folder, so it no longer loads. Nothing deleted.',
+  global:'Loads in every Claude session.',
+  project:'Loads only when Claude is opened in its project folder.',
+  'not-installed':'Not installed anywhere Claude looks, so it never loads.',
+  'not-loaded':'Installed, but one folder too deep, so Claude never loads it.'};
+const OWNER = {yours:'Made by you', kit:'A skill pack you maintain', 'third-party':'Installed from others'};
+const board = document.getElementById('board'), svg = document.getElementById('wires');
+const chips = {};
+const out = {}, inn = {};
+G.edges.forEach(([a,b])=>{(out[a]=out[a]||new Set()).add(b);(inn[b]=inn[b]||new Set()).add(a)});
+const twinOf = {}; G.twins.forEach(([a,b])=>{twinOf[a]=b;twinOf[b]=a});
+
+G.cats.forEach(c=>{
+  const box=document.createElement('section'); box.className='cat';
+  box.innerHTML=`<h2>${c.folder.slice(0,2)} · ${c.name}</h2><p>${c.blurb}</p><div class="chips"></div>`;
+  const wrap=box.querySelector('.chips');
+  G.skills.filter(s=>s.cat===c.key).forEach(s=>{
+    const el=document.createElement('div');
+    el.className='chip'+(['not-installed','not-loaded','archived'].includes(s.status)?' dead':'');
+    el.style.setProperty('--c',COL[s.owner]);
+    el.classList.add('u-'+s.band);
+    el.innerHTML=`<i class="dot b${s.band}"></i>`+s.id+(STATUS[s.status]?`<span class="st">${STATUS[s.status]}</span>`:'');
+    el.onclick=e=>{e.stopPropagation();select(s.id)};
+    el.onmouseenter=()=>{if(!cur)draw(s.id)};
+    el.onmouseleave=()=>{if(!cur)draw(null)};
+    chips[s.id]=el; wrap.appendChild(el);
+  });
+  board.appendChild(box);
+});
+
+const ret=document.createElement('section');ret.className='cat retired';
+ret.innerHTML=`<h2>Retired · used before, now gone from this computer</h2><p>Called in past sessions, but the skill folder no longer exists. Probably replaced by the skill named after the arrow.</p><div class="chips">${
+  G.retired.map(([n,d,r])=>`<div class="chip dead" style="--c:#c9c2b6;cursor:default">${n}<span class="st">last ${d} → ${r}</span></div>`).join('')}</div>`;
+board.appendChild(ret);
+function fmt(d){return d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'never'}
+function centre(el){const b=board.getBoundingClientRect(),r=el.getBoundingClientRect();
+  return {x:r.left-b.left+r.width/2,y:r.top-b.top+r.height/2}}
+function path(a,b){const p=centre(chips[a]),q=centre(chips[b]);const dx=(q.x-p.x)*.35, lift=Math.min(80,Math.abs(q.x-p.x)*.15+20);
+  return `M${p.x},${p.y} C${p.x+dx},${p.y-lift} ${q.x-dx},${q.y-lift} ${q.x},${q.y}`}
+function line(a,b,col,dash,op){const l=document.createElementNS('http://www.w3.org/2000/svg','path');
+  l.setAttribute('d',path(a,b));l.setAttribute('fill','none');l.setAttribute('stroke',col);
+  l.setAttribute('stroke-width',op<1?1:1.6);l.setAttribute('opacity',op);if(dash)l.setAttribute('stroke-dasharray','5 4');svg.appendChild(l)}
+let cur=null;
+function draw(id){
+  if(document.getElementById('v-job').hidden){svg.innerHTML='';return}
+  svg.innerHTML='';svg.setAttribute('width',board.scrollWidth);svg.setAttribute('height',board.scrollHeight);
+  Object.values(chips).forEach(c=>c.classList.remove('dim','on','rel'));
+  if(document.getElementById('all').checked && !id){
+    const seen=new Set();
+    G.edges.forEach(([a,b])=>{const k=[a,b].sort().join('|');if(seen.has(k))return;seen.add(k);line(a,b,'#9a948a',false,.35)});
+    G.twins.forEach(([a,b])=>line(a,b,'var(--kit)',true,.6));
+    return;
+  }
+  if(!id)return;
+  const rel=new Set([...(out[id]||[]),...(inn[id]||[])]); if(twinOf[id])rel.add(twinOf[id]);
+  Object.entries(chips).forEach(([k,c])=>{if(k===id)c.classList.add('on');else if(rel.has(k))c.classList.add('rel');else c.classList.add('dim')});
+  const col=getComputedStyle(chips[id]).getPropertyValue('--c');
+  (out[id]||[]).forEach(t=>line(id,t,col,false,.9));
+  (inn[id]||[]).forEach(t=>{if(!(out[id]||new Set()).has(t))line(t,id,'#9a948a',false,.8)});
+  if(twinOf[id])line(id,twinOf[id],'var(--kit)',true,.9);
+}
+function list(set){if(!set||!set.size)return '<div class="empty">none</div>';
+  return '<ul>'+[...set].sort().map(x=>`<li><a onclick="select('${x}')">${x}</a></li>`).join('')+'</ul>'}
+function select(id){
+  cur=id; draw(id); const s=G.skills.find(x=>x.id===id);
+  document.getElementById('info').innerHTML=`<h3>${s.id}</h3>
+   <div class="meta">${OWNER[s.owner]} · ${STATUS_LONG[s.status]}</div>
+   <div>${s.purpose}</div>
+   <div class="k">Usage in the session logs</div>${s.usage&&s.usage.called?`Used in ${s.usage.called} session${s.usage.called>1?'s':''} (called directly or its scripts run), last on ${fmt(s.usage.called_last)}`:'Never used'}${s.usage&&s.usage.opened_last?`<br>Last looked at or changed: ${fmt(s.usage.opened_last)}`:''}${s.usage&&s.usage.edited_last?`<br>Last edited: ${fmt(s.usage.edited_last)}`:''}
+   ${s.repo?`<div class="k">From GitHub</div><code>github.com/${s.repo}</code>`:''}
+   <div class="k">Lives at</div><code>${s.path}</code>
+   ${s.twin?`<div class="k">Other version</div><a onclick="select('${s.twin}')">${s.twin}</a>`:''}
+   <div class="k">Uses / names</div>${list(out[id])}
+   <div class="k">Used by</div>${list(inn[id])}`;
+}
+document.body.onclick=()=>{cur=null;draw(null)};
+document.getElementById('use').onchange=e=>document.body.classList.toggle('byuse',e.target.checked);
+document.getElementById('all').onchange=()=>{cur=null;draw(null)};
+document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();
+  Object.entries(chips).forEach(([k,c])=>{const s=G.skills.find(x=>x.id===k);
+    c.classList.toggle('dim',!!q&&!(k+s.purpose).toLowerCase().includes(q))})};
+addEventListener('resize',()=>draw(cur));
+function mini(id){const s=G.skills.find(x=>x.id===id);if(!s)return '';
+  return `<span class="chip${['not-installed','not-loaded','archived'].includes(s.status)?' dead':''}" style="--c:${COL[s.owner]};display:inline-block;margin:0 4px 4px 0" onclick="event.stopPropagation();select('${id}')"><i class="dot b${s.band}"></i>${id}</span>`}
+document.getElementById('brands').innerHTML=G.brands.map(b=>`<section class="cat brand"><h2>${b.name}</h2><div class="where">${b.where}</div>
+  ${b.heads.length?`<h4>Headline rules</h4><ul>${b.heads.map(h=>`<li>${h}</li>`).join('')}</ul>`:''}
+  <h4>Rule files</h4>${b.rules.length?b.rules.map(r=>`<div class="rulefile">${r}</div>`).join(''):'<div class="rulefile gap">none yet</div>'}
+  <h4>Its own skills</h4>${b.own.length?b.own.map(mini).join(''):'<div class="rulefile">none</div>'}
+  <h4>Shared skills it uses</h4>${b.shared.map(mini).join('')}
+  ${b.gaps.length?`<h4>Gaps</h4><ul class="gap">${b.gaps.map(g=>`<li>${g}</li>`).join('')}</ul>`:''}</section>`).join('');
+document.getElementById('totest').innerHTML=[[1,'Try first'],[2,'Maybe'],[3,'Probably skip']].map(([p,t])=>
+  `<h3 class="pr">${t}</h3><table class="tt"><tr><th>Skill</th><th>What it makes</th><th>Try saying</th><th>Needs</th></tr>${
+  G.totest.filter(x=>x.pr===p).map(x=>`<tr><td>${mini(x.id)}</td><td>${x.what}</td><td><q>${x.say}</q></td><td>${x.needs}</td></tr>`).join('')}</table>`).join('')+
+  `<h3 class="pr">Already tested</h3><table class="tt"><tr><th>Skill</th><th>Date</th><th>What happened</th><th>Verdict</th></tr>${
+  G.tested.map(x=>`<tr><td>${mini(x.id)}</td><td>${x.date}</td><td>${x.what}</td><td>${x.verdict}</td></tr>`).join('')}</table>`;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=e=>{e.stopPropagation();
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['job','brand','test'].forEach(v=>document.getElementById('v-'+v).hidden=v!==b.dataset.v);
+  document.querySelectorAll('.controls label').forEach(l=>l.style.visibility=b.dataset.v==='job'?'visible':'hidden');
+  draw(cur)});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"title","type":"string","label":"Big title","default":"Rewind","maxLength":16},
+    {"id":"subtitle","type":"string","label":"Line under the title","default":"how it all started","maxLength":32},
+    {"id":"date_stamp","type":"string","label":"Camcorder date","default":"AUG 12 1995","maxLength":14},
+    {"id":"time_stamp","type":"string","label":"Camcorder time","default":"PM 7:42","maxLength":10},
+    {"id":"osd","type":"string","label":"On-screen mode word","default":"PLAY","maxLength":8},
+    {"id":"ink","type":"color","label":"Title colour","default":"#FFF6E6"},
+    {"id":"accent","type":"color","label":"Subtitle tape colour","default":"#E23A6B"},
+    {"id":"sky_top","type":"color","label":"Sky, top","default":"#2A1C52"},
+    {"id":"sky_low","type":"color","label":"Sky, horizon","default":"#F08A4B"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Retro VHS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ink: #fff6e6; --accent: #e23a6b; --sky-top: #2a1c52; --sky-low: #f08a4b; --display: "Archivo Black", sans-serif; --osd-font: "JetBrains Mono", monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #pic { position: absolute; inset: 0; }
+      #sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky-top) 0%, color-mix(in srgb, var(--sky-top) 45%, var(--sky-low)) 45%, var(--sky-low) 72%, #f7c27a 82%); }
+      #sun { position: absolute; left: 330px; top: 960px; width: 500px; height: 500px; border-radius: 50%;
+        background: radial-gradient(circle, #ffe7a3 0%, #ffc46b 55%, rgba(255, 170, 90, 0) 72%); filter: blur(2px); }
+      #hills { position: absolute; left: 0; top: 1150px; width: 1080px; height: 780px; overflow: visible; }
+      #wash { position: absolute; inset: 0; background: rgba(255, 220, 200, 0.10); mix-blend-mode: screen; }
+      #titlewrap { position: absolute; left: 70px; width: 940px; top: 640px; text-align: center; }
+      .t { font-family: var(--display); text-transform: uppercase; line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap; font-size: 200px; }
+      #title { position: relative; color: var(--ink); text-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
+      #tR, #tC { position: absolute; left: 0; top: 0; width: 100%; mix-blend-mode: screen; opacity: 0.85; }
+      #tR { color: #ff2a3a; }
+      #tC { color: #19e6ff; }
+      #subwrap { margin-top: 34px; display: inline-block; padding: 12px 26px; background: var(--accent); transform-origin: 50% 50%; }
+      #subtitle { font-family: var(--osd-font); font-weight: 700; font-size: 52px; color: var(--tape-ink, #fff); white-space: nowrap; letter-spacing: 0.02em; }
+      .osd { position: absolute; font-family: var(--osd-font); font-weight: 700; color: #fff; font-size: 54px; letter-spacing: 0.06em;
+        text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55), -2px 0 0 rgba(255, 0, 60, 0.35), 2px 0 0 rgba(0, 220, 255, 0.35); white-space: nowrap; }
+      #osdTL { left: 90px; top: 320px; }
+      #osdTR { right: 90px; top: 320px; }
+      #stampD { left: 90px; top: 1352px; font-size: 46px; }
+      #stampT { left: 90px; top: 1292px; font-size: 46px; }
+      #noise { position: absolute; inset: 0; width: 1080px; height: 1920px; image-rendering: pixelated; opacity: 0.16; mix-blend-mode: screen; }
+      #scan { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 5px); }
+      #band { position: absolute; left: 0; width: 1080px; height: 90px;
+        background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.10) 30%, rgba(255, 255, 255, 0.28) 55%, rgba(255, 255, 255, 0.05) 80%, transparent); }
+      #vig { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+      #blue { position: absolute; inset: 0; background: #1a2fd0; }
+      #blueOsd { left: 90px; top: 320px; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+      <div id="tape" class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="pic">
+          <div id="sky"></div>
+          <div id="sun"></div>
+          <svg id="hills" viewBox="0 0 1080 680" preserveAspectRatio="none">
+            <path d="M0 160 C180 60 320 120 470 70 C640 10 780 120 1080 40 L1080 680 L0 680 Z" fill="#3b2246" />
+            <path d="M0 260 C220 170 420 260 620 190 C800 130 940 220 1080 180 L1080 680 L0 680 Z" fill="#24142f" />
+          </svg>
+          <div id="wash"></div>
+          <div id="titlewrap">
+            <div id="tstack" style="position: relative; display: inline-block">
+              <div class="t" id="tR" aria-hidden="true" data-layout-ignore>Rewind</div>
+              <div class="t" id="tC" aria-hidden="true" data-layout-ignore>Rewind</div>
+              <div class="t" id="title" data-var-text="title">Rewind</div>
+            </div>
+            <br />
+            <div id="subwrap"><div id="subtitle" data-var-text="subtitle">how it all started</div></div>
+          </div>
+          <div class="osd" id="osdTL">▶ <span id="osdWord">PLAY</span></div>
+          <div class="osd" id="osdTR">SP <span id="counter">0:00:00</span></div>
+          <div class="osd" id="stampT" data-var-text="time_stamp">PM 7:42</div>
+          <div class="osd" id="stampD" data-var-text="date_stamp">AUG 12 1995</div>
+        </div>
+        <canvas id="noise" width="270" height="480" data-layout-ignore></canvas>
+        <div id="scan" data-layout-ignore></div>
+        <div id="band" data-layout-ignore></div>
+        <div id="vig" data-layout-ignore></div>
+        <div id="blue"><div class="osd" id="blueOsd">▶ <span id="blueWord">PLAY</span></div></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        // Text on a coloured chip: whichever of near-black or white reads better on it.
+        function inkOn(hex) {
+          var h = String(hex).replace("#", "");
+          if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
+          var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+          var L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0632) ? "#FFFFFF" : "#14110F";
+        }
+        document.documentElement.style.setProperty("--tape-ink", inkOn(V.accent));
+        ["tR", "tC"].forEach(function (id) { document.getElementById(id).textContent = V.title; });
+        document.getElementById("osdWord").textContent = V.osd;
+        document.getElementById("blueWord").textContent = V.osd;
+
+        // Seeded noise frames, drawn once; each video frame shows one of them.
+        var cv = document.getElementById("noise"), ctx = cv.getContext("2d");
+        var frames = [], seed = 12345;
+        function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+        for (var f = 0; f < 6; f++) {
+          var img = ctx.createImageData(270, 480);
+          for (var i = 0; i < img.data.length; i += 4) {
+            var v = Math.floor(rnd() * 255);
+            img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+            img.data[i + 3] = 255;
+          }
+          frames.push(img);
+        }
+        function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+        var GLITCH = [[0.3, 0.62], [2.55, 2.72], [3.9, 3.98]];
+
+        function build() {
+          var t = document.getElementById("title");
+          var size = fit(t, 940, 230, 210, 80);
+          ["tR", "tC"].forEach(function (id) { document.getElementById(id).style.fontSize = size + "px"; });
+          fit(document.getElementById("subtitle"), 860, 76, 52, 26);
+          var counter = document.getElementById("counter");
+          var pic = document.getElementById("pic"), tR = document.getElementById("tR"), tC = document.getElementById("tC");
+          var band = document.getElementById("band"), tw = document.getElementById("titlewrap");
+          var lastFrame = -1;
+          // Everything below is a pure function of the frame number.
+          function paint(time) {
+            var fr = Math.floor(time * 30 + 1e-6);
+            if (fr === lastFrame) return;
+            lastFrame = fr;
+            ctx.putImageData(frames[fr % frames.length], 0, 0);
+            var g = 0;
+            GLITCH.forEach(function (w) { if (time >= w[0] && time < w[1]) g = 1; });
+            var j = hash(fr) - 0.5, k = hash(fr + 99) - 0.5;
+            var split = g ? 14 + 22 * Math.abs(j) : 4 + 2 * Math.abs(k);
+            tR.style.transform = "translate(" + (-split).toFixed(1) + "px," + (g ? j * 10 : 0).toFixed(1) + "px)";
+            tC.style.transform = "translate(" + split.toFixed(1) + "px," + (g ? -j * 10 : 0).toFixed(1) + "px)";
+            tw.style.transform = "translateX(" + (g ? j * 60 : j * 3).toFixed(1) + "px)";
+            pic.style.transform = g ? "skewX(" + (k * 6).toFixed(2) + "deg)" : "none";
+            pic.style.filter = g ? "hue-rotate(" + Math.round(j * 40) + "deg) saturate(1.4)" : "none";
+            var by = ((time * 650) % 2300) - 200;
+            band.style.transform = "translateY(" + by.toFixed(0) + "px)";
+            var s = 12 + Math.floor(time);
+            counter.textContent = "0:00:" + (s < 10 ? "0" : "") + s;
+          }
+          var cur = 0, driver = {};
+          Object.defineProperty(driver, "t", { get: function () { return cur; }, set: function (v) { cur = v; paint(v); } });
+          paint(0);
+
+          var tl = gsap.timeline({ paused: true });
+          tl.to(driver, { t: 4.5, duration: 4.5, ease: "none" }, 0);
+          // Blue VCR screen for a beat, then the tape picture snaps in.
+          tl.fromTo("#blue", { opacity: 1 }, { opacity: 0, duration: 0.05, ease: "none" }, 0.32);
+          tl.fromTo("#tstack", { scaleY: 0.05, scaleX: 1.4, opacity: 0 }, { scaleY: 1, scaleX: 1, opacity: 1, duration: 0.28, ease: "expo.out" }, 0.4);
+          tl.fromTo("#subwrap", { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.3, ease: "power4.out" }, 0.85);
+          tl.fromTo("#subtitle", { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none" }, 1.05);
+          tl.fromTo(["#stampT", "#stampD"], { opacity: 0 }, { opacity: 1, duration: 0.05, stagger: 0.12, ease: "none" }, 0.6);
+          // OSD word blinks off after a second, like a real deck.
+          tl.fromTo("#osdTL", { opacity: 1 }, { opacity: 0, duration: 0.03, ease: "none", immediateRender: false }, 2.3);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

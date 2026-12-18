@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# render-remote: run a heavy render on a remote server instead of your own computer.
+#
+# It pushes a project folder to the server over SSH, queues the command with
+# task-spooler (tsp) so only one job runs at a time, waits for it, then pulls the
+# results back. Several Claude sessions can submit jobs at once; they simply queue.
+#
+#   render-remote <project_dir> "<command>"   push the folder, queue the command, wait, pull results back
+#   render-remote --footage                   push new clips from RENDER_FOOTAGE_DIR to the server
+#   render-remote --queue                     show what is queued or running on the server
+#
+# Settings (environment variables; put them in your shell profile):
+#   RENDER_HOST            SSH host or alias of the render server, e.g. "my-server" or "user@server.example.com"
+#                          (required)
+#   RENDER_SSH_KEY         optional private key file, e.g. ~/.ssh/id_ed25519
+#   RENDER_LOCAL_ROOT      local folder that projects live under        (default: $HOME)
+#   RENDER_REMOTE_ROOT     matching folder on the server                (default: /srv/render)
+#                          A project at $RENDER_LOCAL_ROOT/a/b is copied to $RENDER_REMOTE_ROOT/a/b.
+#                          Set RENDER_REMOTE_ROOT to the same path as RENDER_LOCAL_ROOT and scripts
+#                          with absolute paths run unchanged on the server.
+#   RENDER_EXCLUDE         space-separated patterns never copied either way (default: "_tmp")
+#   RENDER_FOOTAGE_DIR     local footage folder for --footage           (optional)
+#   RENDER_REMOTE_FOOTAGE  where footage goes on the server             (default: $RENDER_REMOTE_ROOT/footage)
+#   RENDER_LOG             optional JSON-lines file; each queued job is appended to it, so a
+#                          dashboard can show which session asked for which render.
+#
+# Server needs: ssh, rsync and task-spooler (Debian/Ubuntu: apt install rsync task-spooler).
+set -euo pipefail
+
+: "${RENDER_HOST:?Set RENDER_HOST to the SSH host or alias of your render server}"
+LOCAL_ROOT="${RENDER_LOCAL_ROOT:-$HOME}"
+REMOTE_ROOT="${RENDER_REMOTE_ROOT:-/srv/render}"
+SSH=(ssh)
+[ -n "${RENDER_SSH_KEY:-}" ] && SSH+=(-i "$RENDER_SSH_KEY")
+RSH="${SSH[*]}"
+EXCLUDES=(--exclude '.DS_Store' --exclude '.git' --exclude 'node_modules')
+for p in ${RENDER_EXCLUDE:-_tmp}; do EXCLUDES+=(--exclude "$p"); done
+
+if [ "${1:-}" = "--queue" ]; then "${SSH[@]}" "$RENDER_HOST" tsp; exit; fi
+
+if [ "${1:-}" = "--footage" ]; then
+  : "${RENDER_FOOTAGE_DIR:?Set RENDER_FOOTAGE_DIR to the local footage folder}"
+  DEST="${RENDER_REMOTE_FOOTAGE:-$REMOTE_ROOT/footage}"
+  "${SSH[@]}" "$RENDER_HOST" "mkdir -p $(printf '%q' "$DEST")"
+  # -L follows links, --size-only skips clips the server already has.
+  nice -n 10 rsync -rtL --size-only --partial -e "$RSH" "${EXCLUDES[@]}" \
+    "$RENDER_FOOTAGE_DIR/" "$RENDER_HOST:$(printf '%q' "$DEST")/"
+  echo "footage synced"; exit
+fi
+
+[ $# -eq 2 ] || { sed -n '2,12p' "$0"; exit 2; }
+DIR=$(cd "$1" && pwd); CMD="$2"
+case "$DIR" in
+  "$LOCAL_ROOT"/*) REMOTE="$REMOTE_ROOT/${DIR#"$LOCAL_ROOT"/}" ;;
+  *)               REMOTE="$REMOTE_ROOT/$(basename "$DIR")" ;;
+esac
+RQ=$(printf '%q' "$REMOTE")   # the remote shell splits rsync paths, so escape spaces and &
+"${SSH[@]}" "$RENDER_HOST" "mkdir -p $RQ"
+rsync -a -e "$RSH" "${EXCLUDES[@]}" "$DIR/" "$RENDER_HOST:$RQ/"
+JOB="cd $RQ && $CMD"   # the queue runs jobs from its own folder, so cd inside the job
+ID=$("${SSH[@]}" "$RENDER_HOST" "tsp -L $(printf '%q' "$(basename "$DIR")") sh -c $(printf '%q' "$JOB")")
+
+# Optionally record which session asked for this job (never blocks the render).
+if [ -n "${RENDER_LOG:-}" ]; then
+  { python3 -c 'import json,sys,time; print(json.dumps({"job": int(sys.argv[1]), "label": sys.argv[2], "dir": sys.argv[3], "session": sys.argv[4], "at": time.time()}))' \
+      "$ID" "$(basename "$DIR")" "$DIR" "${CLAUDE_CODE_HOST_SESSION_ID:-}" >> "$RENDER_LOG"; } 2>/dev/null || true
+fi
+
+echo "queued as job $ID on $RENDER_HOST (one job at a time; check with: render-remote --queue)"
+"${SSH[@]}" "$RENDER_HOST" "tsp -w $ID >/dev/null 2>&1; tsp -i $ID | grep -i 'exit status'; tsp -c $ID | tail -15"
+STATUS=$("${SSH[@]}" "$RENDER_HOST" "tsp -i $ID | grep -io 'exit code [0-9]*' | grep -o '[0-9]*$'" || true)
+rsync -a -u -e "$RSH" "${EXCLUDES[@]}" "$RENDER_HOST:$RQ/" "$DIR/"
+echo "results pulled back to $DIR"
+[ "${STATUS:-0}" = "0" ] || { echo "JOB FAILED (exit $STATUS)"; exit 1; }

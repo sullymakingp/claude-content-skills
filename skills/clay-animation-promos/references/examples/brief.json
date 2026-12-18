@@ -1,0 +1,25 @@
+{
+  "name": "northwind-before-after",
+  "character": "A friendly clay woman in her thirties with a messy bun, round glasses and a mustard knitted jumper.",
+  "image_resolution": "2k",
+  "video": {
+    "duration": 5,
+    "mode": "pro",
+    "sound": "off"
+  },
+  "scenes": [
+    {
+      "id": "before",
+      "still": "She stands hunched at a cluttered kitchen counter late at night in a small dim flat. She looks exhausted and stressed, bags under her eyes, head resting on one hand. In front of her are three bubbling pans, a chopping board piled with half-chopped vegetables and a stack of dirty plates. Spilled flour, a dripping tap, a recipe book open and splattered. Cool blue gloomy lighting from the cooker hood.",
+      "motion": "The tired clay woman sighs with slumped shoulders, rubs her forehead, blinks slowly and stares at the pans. One pan bubbles over and a carrot rolls off the chopping board. The cooker light flickers."
+    },
+    {
+      "id": "after",
+      "ref": "before",
+      "still": "Wide third-person shot in the same flat, now bright, tidy and sunny in warm daylight. She sits relaxed and smiling, a cup of tea in her hand, feet up on a footstool. The open fridge behind her is full of neat labelled meal boxes. A potted plant on the windowsill.",
+      "motion": "The happy clay woman sips her tea, smiles and gives a small contented wave. Sunlight shifts gently across the table and the plant leaves sway.",
+      "extend": true,
+      "motion_2": "She puts the tea down, stretches her arms above her head and leans back with a big smile. Warm sunlight."
+    }
+  ]
+}

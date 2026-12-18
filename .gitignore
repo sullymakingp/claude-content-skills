@@ -1,0 +1,34 @@
+# Secrets: never commit real keys, tokens or chat IDs
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+chat_id
+token*.txt
+
+# Personal brand files (made by the brand-template skill; keep them on your own machine)
+brand.md
+style.json
+settings.md
+!**/references/*.md
+
+# Media and render output
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.mp3
+renders/
+output/
+out/
+
+# Tool state and logs
+sent_files.json
+daemon_state.json
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store

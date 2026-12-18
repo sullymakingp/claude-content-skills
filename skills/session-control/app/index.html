@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Control</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column of status sections, most urgent first. Cards in a responsive grid inside each section. */
+:root {
+  --bg: #FFFFFF; --surface: #F7F5F2; --ink: #1F1D1A; --muted: #6B665F; --line: #E6E1DA;
+  --accent: #2B2824; --on-accent: #FFFFFF;
+  --needs: #B4400D; --needs-bg: #FDEBDD;
+  --working: #1F6FB2; --working-bg: #E3EFFA;
+  --review: #6B4FB8; --review-bg: #EEE8FB;
+  --done: #2E7D4F; --done-bg: #E2F3E8;
+  --idle: #85807A; --idle-bg: #F0EDE9;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "Figtree", -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #161513; --surface: #201E1B; --ink: #F2EFEA; --muted: #A8A29A; --line: #36332F;
+  --accent: #3A3632;
+  --needs: #F2995C; --needs-bg: #3A1F12;
+  --working: #7FB4E8; --working-bg: #142638;
+  --review: #B9A3F0; --review-bg: #251B3D;
+  --done: #6FCF97; --done-bg: #12291C;
+  --idle: #A49E97; --idle-bg: #26231F;
+  color-scheme: dark } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-inline: 20px; padding-block: 20px 60px; display: flex; flex-direction: column; gap: 22px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+
+header.top { background: var(--accent); color: var(--on-accent); border-radius: 14px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+header.top h1 { font-size: 28px; font-weight: 700; }
+header.top .sub { opacity: .85; font-size: 14px; }
+.counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.count { background: rgba(255,255,255,.14); border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 78px; }
+.count b { display: block; font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.count span { font-size: 12px; opacity: .9; }
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.filters button:focus-visible, .card a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+section h2 { font-size: 19px; display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+section h2 small { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card .head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.card h3 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.card .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+.pill { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.s-needs_you .pill { background: var(--needs-bg); color: var(--needs); }
+.s-working .pill { background: var(--working-bg); color: var(--working); }
+.s-review .pill { background: var(--review-bg); color: var(--review); }
+.s-done .pill { background: var(--done-bg); color: var(--done); }
+.s-waiting .pill, .s-idle .pill { background: var(--idle-bg); color: var(--idle); }
+.s-needs_you { border-left: 4px solid var(--needs); border-radius: 0 12px 12px 0; }
+.s-working { border-left: 4px solid var(--working); border-radius: 0 12px 12px 0; }
+.stream { font-weight: 600; color: var(--ink); }
+.new { width: 8px; height: 8px; border-radius: 50%; background: var(--needs); display: inline-block; }
+.detail { font-size: 14px; }
+.needs { font-size: 13px; background: var(--needs-bg); color: var(--ink); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt { font-size: 12px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.prompt b { font-weight: 600; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+.open { font-size: 13px; font-weight: 600; color: var(--on-accent); background: var(--accent); border-radius: 8px; padding: 6px 12px; text-decoration: none; }
+.working-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--working); display: inline-block; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .working-dot { animation: none; } }
+details > summary { cursor: pointer; font-family: var(--display); font-size: 17px; font-weight: 600; list-style: none; }
+details > summary::before { content: "▸ "; color: var(--muted); }
+details[open] > summary::before { content: "▾ "; }
+details .grid { margin-top: 10px; }
+.empty { color: var(--muted); font-size: 14px; }
+.status { font-size: 13px; color: var(--needs); }
+/* v2: actions */
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.tower { font-size: 13px; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.tower i { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); display: inline-block; }
+.tower.on i { background: var(--done); }
+.btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 8px; }
+.btn.danger { color: var(--needs); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.form { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.form textarea, .form input { font: inherit; font-size: 14px; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); color: var(--ink); }
+.form textarea { min-height: 90px; resize: vertical; }
+.form .row { display: flex; gap: 6px; justify-content: flex-end; }
+.job { font-size: 12px; border-radius: 8px; padding: 6px 10px; background: var(--working-bg); color: var(--ink); overflow-wrap: anywhere; }
+.job.done { background: var(--done-bg); }
+.job.failed, .job.skipped { background: var(--needs-bg); }
+.sugg { background: var(--review-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sugg h2 { font-size: 17px; }
+.sitem { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.sitem .old { font-size: 12px; color: var(--muted); text-decoration: line-through; overflow-wrap: anywhere; }
+.sitem .newt { font-weight: 600; overflow-wrap: anywhere; }
+.sitem .why { font-size: 12px; color: var(--muted); }
+.log { font-size: 13px; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.log div { color: var(--muted); }
+.log b { color: var(--ink); font-weight: 600; }
+
+/* v3: the floor. One room per stream, one desk per session, a character acting out its status. */
+.views { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.views button { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 14px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.views button:focus-visible, .desk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.barR { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.floor { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.room { --room: #9C8A90; border-radius: 16px; padding: 14px; background: color-mix(in srgb, var(--room) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--room) 30%, var(--line)); }
+.room h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.room h2::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--room); }
+.room h2 small { font-family: var(--body); font-size: 12px; font-weight: 500; color: var(--muted); }
+.desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.desks.small { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.desk { font: inherit; color: var(--ink); text-align: center; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; min-width: 0; transition: transform .15s ease; }
+.desk:hover { transform: translateY(-2px); }
+.desk.s-needs_you { border-color: var(--needs); box-shadow: 0 0 0 2px var(--needs-bg); }
+.desk svg { width: 100%; max-width: 120px; height: auto; display: block; }
+.dname { font-size: 12px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.dstate { font-size: 11px; color: var(--muted); }
+.desk.s-needs_you .dstate { color: var(--needs); font-weight: 600; }
+.desk.s-working .dstate { color: var(--working); font-weight: 600; }
+.desk .newdot { position: absolute; top: 7px; left: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--needs); }
+.lounge > summary { margin-bottom: 4px; }
+dialog#peek { border: 0; border-radius: 14px; padding: 0; width: min(520px, calc(100% - 32px)); background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog#peek::backdrop { background: rgba(15,14,12,.45); }
+#peek .peekhead { display: flex; justify-content: flex-end; padding: 8px 8px 0; }
+#peek .card { margin: 0 14px 14px; }
+
+.ch { overflow: visible; }
+.ch * { animation-delay: var(--d, 0s); }
+.ch .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.st-working .armL { animation: type .32s infinite alternate ease-in-out; }
+.st-working .armR { animation: type .32s infinite alternate-reverse ease-in-out; }
+@keyframes type { to { transform: translateY(-2.5px); } }
+.st-working .glow { animation: flicker 1.6s infinite; }
+@keyframes flicker { 0%, 100% { opacity: .35; } 40% { opacity: .2; } 70% { opacity: .45; } }
+.st-working .dot { animation: dots 1.2s infinite; }
+.st-working .dot:nth-of-type(2) { animation-delay: .2s; } .st-working .dot:nth-of-type(3) { animation-delay: .4s; }
+@keyframes dots { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+.st-needs_you .armR { transform-origin: 74px 58px; animation: wave .55s infinite alternate ease-in-out; }
+@keyframes wave { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+.st-needs_you .bubble, .st-review .bubble { transform-box: fill-box; transform-origin: center bottom; animation: bob 1.1s infinite ease-in-out; }
+@keyframes bob { 50% { transform: translateY(-3px) scale(1.06); } }
+.st-done .person { animation: hop 1.6s infinite; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 75% { transform: translateY(-5px); } }
+.st-review .armR { transform-origin: 74px 58px; animation: show 2s infinite ease-in-out; }
+@keyframes show { 50% { transform: rotate(-6deg); } }
+.st-idle .z { animation: zz 3s infinite; opacity: 0; }
+.st-idle .z2 { animation-delay: 1s; } .st-idle .z3 { animation-delay: 2s; }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -16px); } }
+.st-idle .breath { transform-box: fill-box; transform-origin: center bottom; animation: breathe 3s infinite ease-in-out; }
+@keyframes breathe { 50% { transform: scaleY(1.04); } }
+.st-waiting .steam { animation: steam 2.4s infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(2px); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .ch, .ch * { animation: none !important; } .desk { transition: none; } }
+
+/* v5: clean floor. Plain stream panels, a smooth Claude-style avatar per session, a normal progress bar. */
+.floor .room { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--room); }
+.desk { border-left: 3px solid var(--room, var(--line)); }
+.desk svg.av { width: 100%; max-width: 96px; height: auto; display: block; overflow: visible; }
+.pbar { width: 90%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 2px; }
+.pbar i { display: block; height: 100%; border-radius: 999px; background: var(--working); transition: width .8s ease; }
+.plabel { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lounge { margin-top: 14px; }
+.av * { animation-delay: var(--d, 0s); }
+.av .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+.av-working .who { animation: bob .6s infinite alternate ease-in-out; }
+@keyframes bob { to { transform: translateY(-1.5px); } }
+.av-working .armL { animation: tap .25s infinite alternate ease-in-out; }
+.av-working .armR { animation: tap .25s infinite alternate-reverse ease-in-out; }
+@keyframes tap { to { transform: translateY(3px); } }
+.av-working .dot { animation: dots 1.2s infinite; }
+.av-working .dot:nth-of-type(2) { animation-delay: .2s; } .av-working .dot:nth-of-type(3) { animation-delay: .4s; }
+.av-needs_you .armR { transform-box: fill-box; transform-origin: 20% 90%; animation: wave .5s infinite alternate ease-in-out; }
+.av .badge { transform-box: fill-box; transform-origin: center; }
+.av-needs_you .badge { animation: pulse 1.1s infinite ease-in-out; }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+.av-done .who { animation: hop 1.6s infinite; }
+.av-idle .who { transform-box: fill-box; transform-origin: center bottom; animation: breathe 3.2s infinite ease-in-out; }
+.av-idle .z { animation: zz 3s infinite; opacity: 0; }
+.av-idle .z2 { animation-delay: 1s; } .av-idle .z3 { animation-delay: 2s; }
+.av-waiting .steam { animation: steam 2.4s infinite; }
+@media (prefers-reduced-motion: reduce) { .av, .av * { animation: none !important; } .pbar i { transition: none; } }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 14px; max-width: calc(100% - 32px); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>Session Control</h1>
+      <div class="sub" id="sub">Loading your sessions…</div>
+    </div>
+    <div class="counts" id="counts"></div>
+  </header>
+  <div class="bar">
+    <div class="tower" id="tower"><i></i><span>Checking the control tower…</span></div>
+    <div class="barR">
+      <div class="views" role="group" aria-label="View">
+        <button type="button" data-v="floor">Floor</button><button type="button" data-v="list">List</button>
+      </div>
+      <button class="btn" type="button" id="suggestBtn">Suggest new titles</button>
+    </div>
+  </div>
+  <div class="filters" id="filters" role="group" aria-label="Filter by stream"></div>
+  <div id="suggestions"></div>
+  <p class="status" id="status" hidden></p>
+  <div id="sections" style="display:flex;flex-direction:column;gap:26px"></div>
+  <details id="logbox"><summary>What the tower has done</summary><div class="log" id="log"></div></details>
+</main>
+<div class="toast" id="toast" hidden></div>
+<dialog id="peek" aria-label="Session"><div class="peekhead"><button class="btn quiet" type="button" id="peekClose">Close</button></div><div id="peekBody"></div></dialog>
+<script>
+const ORDER = [
+  ["needs_you", "Needs you", "Finished and waiting on a decision or action from you"],
+  ["working", "Working now", "Mid-task right now"],
+  ["review", "Ready to review", "Has something for you to check"],
+  ["waiting", "Waiting", "Finished its turn"],
+  ["done", "Done", "Says its job is complete"],
+];
+const LABEL = { needs_you: "Needs you", working: "Working", review: "Review", waiting: "Waiting", done: "Done", idle: "Idle" };
+let data = { sessions: [], jobs: [], suggestions: [], tower: {} }, filter = "All";
+let lastJob = {}, openFormState = null;
+const VERB = { prompt: "Prompt", rename: "Rename", archive: "Archive", suggest_titles: "Title suggestions" };
+function jobLine(j) {
+  const what = j.kind === "rename" ? "Rename to “" + j.text + "”" : j.kind === "prompt" ? "Prompt: “" + j.text.slice(0, 80) + (j.text.length > 80 ? "…" : "") + "”" : VERB[j.kind];
+  if (j.status === "pending") return what + " · waiting for the control tower" + (data.tower.online ? "" : " (it's offline, so this waits until you start it)");
+  if (j.status === "done") return what + " · done" + (j.note ? ": " + j.note : "");
+  return what + " · " + j.status + (j.note ? ": " + j.note : "");
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3500); }
+async function act(body, okMsg) {
+  try {
+    const r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json", "X-SC": "1" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(await r.text());
+    toast(okMsg); refresh();
+    return true;
+  } catch (e) { toast("Couldn't queue that: " + e.message); return false; }
+}
+function openForm(c, s, kind) {
+  openFormState = { id: s.id, kind, value: kind === "rename" ? s.title : "" };
+  c.querySelector(".form")?.remove();
+  buildForm(c, s, kind, openFormState.value);
+}
+function buildForm(c, s, kind, value) {
+  const f = el("form", "form");
+  const lab = el("label", null, kind === "prompt" ? "Message to send into this session" : "New title");
+  lab.style.fontSize = "13px"; lab.style.fontWeight = "600";
+  const input = kind === "prompt" ? el("textarea") : el("input");
+  input.value = value || ""; if (kind === "rename") input.maxLength = 120;
+  input.addEventListener("input", () => { if (openFormState) openFormState.value = input.value; });
+  lab.appendChild(input);
+  const row = el("div", "row");
+  const cancel = el("button", "btn", "Cancel"); cancel.type = "button";
+  cancel.addEventListener("click", () => { openFormState = null; f.remove(); });
+  const send = el("button", "btn primary", kind === "prompt" ? "Send" : "Rename"); send.type = "submit";
+  row.append(cancel, send); f.append(lab, row);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); const text = input.value.trim(); if (!text) return;
+    if (await act({ kind, id: s.id, text }, kind === "prompt" ? "Prompt queued for the tower" : "Rename queued")) { openFormState = null; render(); }
+  });
+  if (kind === "prompt") input.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) f.requestSubmit(); });
+  c.appendChild(f);
+  requestAnimationFrame(() => { input.focus(); if (kind === "rename") input.select(); });
+}
+function renderTower() {
+  const t = $("tower"); t.className = "tower" + (data.tower.online ? " on" : "");
+  t.querySelector("span").textContent = data.tower.online
+    ? "Control tower online: prompts, renames and archives go through within seconds"
+    : "Control tower offline: start a new Claude session and say 'start the session control tower'. Anything you queue waits for it.";
+}
+function renderSuggestions() {
+  const box = $("suggestions"); const wasOpen = box.querySelector("details")?.open; box.replaceChildren();
+  const items = (data.suggestions || []).filter((i) => data.sessions.some((s) => s.id === i.id));
+  if (!items.length) return;
+  const w = el("details", "sugg"); if (wasOpen) w.open = true;
+  w.appendChild(el("summary", null, items.length + " suggested new titles: what each session is really about now"));
+  items.forEach((i) => {
+    const row = el("div", "sitem"); const left = el("div");
+    left.append(el("div", "old", i.current), el("div", "newt", i.suggested));
+    if (i.why) left.appendChild(el("div", "why", i.why));
+    const btns = el("div", "actions");
+    const ok = el("button", "btn primary", "Use it"); ok.type = "button";
+    ok.addEventListener("click", () => act({ kind: "rename", id: i.id, text: i.suggested }, "Rename queued"));
+    const no = el("button", "btn quiet", "Keep old"); no.type = "button";
+    no.addEventListener("click", () => act({ kind: "dismiss_suggestion", id: i.id }, "Kept the old title"));
+    btns.append(ok, no); row.append(left, btns); w.appendChild(row);
+  });
+  if (items.length > 1) {
+    const all = el("button", "btn", "Use all " + items.length); all.type = "button"; all.style.alignSelf = "flex-start";
+    all.addEventListener("click", async () => { for (const i of items) await act({ kind: "rename", id: i.id, text: i.suggested }, "Renames queued"); });
+    w.appendChild(all);
+  }
+  box.appendChild(w);
+}
+function renderLog() {
+  const log = $("log"); log.replaceChildren();
+  const jobs = (data.jobs || []).slice().reverse().slice(0, 25);
+  if (!jobs.length) { log.appendChild(el("div", null, "Nothing yet.")); return; }
+  jobs.forEach((j) => { const d = el("div"); d.append(el("b", null, (j.title || "All sessions") + ": "), document.createTextNode(jobLine(j) + " · " + ago(j.ts))); log.appendChild(d); });
+}
+const $ = (id) => document.getElementById(id);
+
+function ago(t) {
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function card(s) {
+  const c = el("article", "card s-" + s.state);
+  const head = el("div", "head");
+  const h = el("h3", null, s.title);
+  const pill = el("span", "pill", LABEL[s.state] || s.state);
+  head.append(h, pill); c.appendChild(head);
+  const meta = el("div", "meta");
+  if (s.state === "working") meta.appendChild(el("span", "working-dot"));
+  if (s.unseen) { const n = el("span", "new"); n.title = "Finished since you last looked"; meta.appendChild(n); }
+  meta.append(el("span", "stream", s.stream), el("span", null, ago(s.last)));
+  if (s.starred) meta.appendChild(el("span", null, "★"));
+  c.appendChild(meta);
+  if (s.detail) c.appendChild(el("div", "detail", s.detail));
+  if (s.needs && (s.state === "needs_you" || s.state === "idle")) c.appendChild(el("div", "needs", (s.state === "idle" ? "It was left waiting on: " : "") + s.needs));
+  if (s.lastPrompt) { const p = el("div", "prompt"); const b = el("b", null, "Your last message: "); p.append(b, document.createTextNode(s.lastPrompt)); c.appendChild(p); }
+  const job = lastJob[s.id];
+  if (job && (job.status !== "done" || Date.now() / 1000 - (job.doneAt || 0) < 600)) {
+    c.appendChild(el("div", "job " + job.status, jobLine(job)));
+  }
+  const foot = el("div", "foot");
+  foot.appendChild(el("span", "meta", s.folder));
+  const acts = el("div", "actions");
+  const formFor = (kind) => () => openForm(c, s, kind);
+  [["Prompt", "prompt"], ["Rename", "rename"]].forEach(([label, kind]) => {
+    const b = el("button", "btn quiet", label); b.type = "button"; b.addEventListener("click", formFor(kind)); acts.appendChild(b);
+  });
+  if (s.state !== "working") {
+    const b = el("button", "btn quiet danger", "Archive"); b.type = "button";
+    b.addEventListener("click", () => {
+      if (confirm("Archive \"" + s.title + "\"?\n\nIt stops the session and moves it to the Archived list. You can bring it back from there.")) act({ kind: "archive", id: s.id }, "Archive queued");
+    });
+    acts.appendChild(b);
+  }
+  if (s.link) { const a = el("a", "open", "Open"); a.href = s.link; a.setAttribute("aria-label", "Open " + s.title + " in Claude"); acts.appendChild(a); }
+  foot.appendChild(acts);
+  c.appendChild(foot);
+  if (openFormState && openFormState.id === s.id) buildForm(c, s, openFormState.kind, openFormState.value);
+  return c;
+}
+
+function grid(list) { const g = el("div", "grid"); list.forEach((s) => g.appendChild(card(s))); return g; }
+
+
+// ---- v3: characters ----
+const PALETTE = ["#C2593A", "#2F6DB5", "#2E8B6A", "#8A5CC2", "#C98A16", "#C2477A", "#3C8FA3", "#6B7280", "#7A8F2E", "#A3503C"];
+const STREAM_COLOR = new Proxy({}, { get: (_, name) => PALETTE[hash(String(name)) % PALETTE.length] });
+const STATE_WORD = { needs_you: "Needs you", working: "Working", review: "To review", waiting: "Waiting", done: "Done", idle: "Idle" };
+let view = "floor", peekId = null;
+function hash(str) { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+
+
+// ---- v5: Claude-style avatar, smooth vector. Pose and badge show the status. ----
+const AV = { body: "#D97757", dark: "#2B1D17", paper: "#FFFFFF", line: "#C9C2BC", mug: "#F1ECE6" };
+
+function progressOf(s) {
+  const p = s.progress;
+  if (p && p.total && p.done < p.total) return { pct: p.done / p.total, label: p.done + " of " + p.total + " steps" };
+  if (s.state === "working") {
+    const mins = (Date.now() / 1000 - (s.turnStart || s.last)) / 60;
+    return { pct: Math.min(0.95, 1 - Math.exp(-Math.max(0, mins) / 8)), label: Math.max(1, Math.round(mins)) + " min so far", timed: true };
+  }
+  return null;
+}
+
+function badge(cx, cy, fill, glyph) {
+  return `<g class="badge"><circle cx="${cx}" cy="${cy}" r="9" fill="${fill}"/>${glyph}</g>`;
+}
+
+function charSVG(s) {
+  const st = s.state, h = hash(s.id);
+  const d = -((h % 1000) / 1000 * 2).toFixed(2);
+  const sleep = st === "idle";
+  const B = AV.body, K = AV.dark;
+  const armL = `<rect class="armL" x="14" y="38" width="12" height="10" rx="3" fill="${B}"/>`;
+  let armR = `<rect class="armR" x="74" y="38" width="12" height="10" rx="3" fill="${B}"/>`;
+  if (st === "needs_you" || st === "done") armR = `<rect class="armR" x="76" y="22" width="10" height="16" rx="3" fill="${B}"/>`;
+  const armL2 = st === "done" ? `<rect class="armL" x="14" y="22" width="10" height="16" rx="3" fill="${B}"/>` : armL;
+  const legs = [30, 42, 52, 64].map((x) => `<rect x="${x}" y="60" width="6" height="12" rx="2" fill="${B}"/>`).join("");
+  const eyes = sleep
+    ? `<rect x="35" y="40" width="9" height="3" rx="1.5" fill="${K}"/><rect x="56" y="40" width="9" height="3" rx="1.5" fill="${K}"/>`
+    : `<g class="eyes"><rect x="37" y="34" width="6" height="11" rx="2" fill="${K}"/><rect x="57" y="34" width="6" height="11" rx="2" fill="${K}"/></g>`;
+  const body = `<rect x="22" y="24" width="56" height="40" rx="9" fill="${B}"/>`;
+  let props = "", over = "";
+  if (st === "working") {
+    props = `<rect x="26" y="58" width="48" height="5" rx="2" fill="${K}" opacity=".85"/>`;
+    over = `<g><rect x="60" y="2" width="34" height="16" rx="8" fill="var(--surface)" stroke="var(--line)"/>`
+      + [69, 77, 85].map((x) => `<circle class="dot" cx="${x}" cy="10" r="2.4" fill="var(--working)"/>`).join("") + `</g>`;
+  } else if (st === "needs_you") {
+    over = badge(14, 14, "var(--needs)", `<rect x="12.8" y="8" width="2.4" height="8" rx="1" fill="#fff"/><circle cx="14" cy="19" r="1.4" fill="#fff"/>`);
+  } else if (st === "review") {
+    props = `<g><rect x="70" y="30" width="18" height="22" rx="2" fill="${AV.paper}" stroke="${AV.line}"/>`
+      + [35, 40, 45].map((y) => `<rect x="73" y="${y}" width="12" height="2" rx="1" fill="${AV.line}"/>`).join("") + `</g>`;
+    over = badge(14, 14, "#6B4FB8", `<text x="14" y="18.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Figtree, sans-serif">?</text>`);
+  } else if (st === "done") {
+    over = badge(50, 10, "#2E7D4F", `<path d="M45.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+  } else if (st === "waiting") {
+    props = `<rect x="78" y="44" width="10" height="12" rx="2" fill="${AV.mug}" stroke="${AV.line}"/><path d="M88 47h2.5a2.5 2.5 0 0 1 0 5H88" stroke="${AV.line}" fill="none" stroke-width="1.6"/>`
+      + `<path class="steam" d="M82 41c-2-3 2-4 0-7M85.5 41c-2-3 2-4 0-7" stroke="var(--muted)" fill="none" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>`;
+  } else if (sleep) {
+    over = [["z", 72, 22, 10], ["z z2", 80, 12, 12], ["z z3", 89, 2, 14]].map(([c, x, y, f]) =>
+      `<text class="${c}" x="${x}" y="${y + f}" font-size="${f}" font-weight="700" fill="var(--muted)" font-family="Figtree, sans-serif">z</text>`).join("");
+  }
+  const who = `<g class="who">${legs}${armL2}${armR}${body}${eyes}${props}</g>`;
+  return `<svg class="av av-${st}" viewBox="0 0 100 80" style="--d:${d}s" aria-hidden="true">`
+    + `<ellipse cx="50" cy="74" rx="30" ry="3.5" fill="currentColor" opacity=".08"/>${who}${over}</svg>`;
+}
+
+function desk(s, small) {
+  const b = el("button", "desk s-" + s.state); b.type = "button";
+  b.style.setProperty("--room", STREAM_COLOR[s.stream] || STREAM_COLOR.Other);
+  b.setAttribute("aria-label", s.title + ": " + (STATE_WORD[s.state] || s.state) + (s.detail ? ". " + s.detail : ""));
+  b.title = s.title + (s.detail ? "\n" + s.detail : "");
+  const art = document.createElement("div"); art.innerHTML = charSVG(s); b.appendChild(art.firstElementChild);
+  if (s.unseen) b.appendChild(el("span", "newdot"));
+  b.appendChild(el("span", "dname", s.title));
+  const prog = s.state === "working" ? progressOf(s) : null;
+  if (prog) {
+    const bar = el("div", "pbar"); bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuenow", String(Math.round(prog.pct * 100))); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100");
+    bar.title = prog.timed ? "No step list, so this fills with time" : prog.label;
+    const fill = el("i"); fill.style.width = Math.round(prog.pct * 100) + "%"; bar.appendChild(fill);
+    b.append(bar, el("span", "plabel", prog.label));
+  }
+  if (!small) {
+    const job = lastJob[s.id];
+    b.appendChild(el("span", "dstate", job && job.status === "pending" ? "Message on its way" : STATE_WORD[s.state] + " · " + ago(s.last)));
+  }
+  b.addEventListener("click", () => { peekId = s.id; showPeek(); });
+  return b;
+}
+
+const RANK = { needs_you: 0, working: 1, review: 2, waiting: 3, done: 4, idle: 5 };
+function renderFloor(box, shown) {
+  const live = shown.filter((s) => s.state !== "idle");
+  const rooms = {};
+  live.forEach((s) => (rooms[s.stream] = rooms[s.stream] || []).push(s));
+  const names = Object.keys(rooms).sort((a, b) => {
+    const u = (n) => rooms[n].filter((s) => s.state === "needs_you").length;
+    return u(b) - u(a) || rooms[b].length - rooms[a].length || a.localeCompare(b);
+  });
+  const floor = el("div", "floor");
+  names.forEach((name) => {
+    const list = rooms[name].sort((a, b) => RANK[a.state] - RANK[b.state] || b.last - a.last);
+    const room = el("section", "room"); room.style.setProperty("--room", STREAM_COLOR[name] || STREAM_COLOR.Other);
+    const h = el("h2", null, name + " ");
+    const busy = list.filter((s) => s.state === "working").length, need = list.filter((s) => s.state === "needs_you").length;
+    h.appendChild(el("small", null, [list.length + " open", need ? need + " need you" : "", busy ? busy + " working" : ""].filter(Boolean).join(" · ")));
+    const desks = el("div", "desks"); list.forEach((s) => desks.appendChild(desk(s)));
+    room.append(h, desks); floor.appendChild(room);
+  });
+  if (names.length) box.appendChild(floor);
+  else box.appendChild(el("p", "empty", "Nobody's at their desk in this stream. Everything else is idle, below."));
+  const idle = shown.filter((s) => s.state === "idle");
+  if (idle.length) {
+    const d = el("details", "lounge"); d.dataset.k = "lounge"; if (openLounge) d.open = true;
+    d.addEventListener("toggle", () => { openLounge = d.open; });
+    const desks = el("div", "desks small"); idle.forEach((s) => desks.appendChild(desk(s, true)));
+    d.append(el("summary", null, "Idle for 3+ days (" + idle.length + ")"), desks); box.appendChild(d);
+  }
+}
+let openLounge = false;
+
+function showPeek() {
+  const dlg = $("peek"); const s = data.sessions.find((x) => x.id === peekId);
+  if (!s) { if (dlg.open) dlg.close(); return; }
+  $("peekBody").replaceChildren(card(s));
+  if (!dlg.open) dlg.showModal();
+}
+
+function render() {
+  // Don't redraw while you are typing in a form.
+  const a = document.activeElement;
+  if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) return;
+  lastJob = {}; (data.jobs || []).forEach((j) => { if (j.id) lastJob[j.id] = j; });
+  renderTower(); renderSuggestions(); renderLog();
+  const all = data.sessions.filter((s) => !s.automation);
+  const shown = all.filter((s) => filter === "All" || s.stream === filter);
+
+  const n = (st) => all.filter((s) => s.state === st).length;
+  const counts = $("counts"); counts.replaceChildren();
+  [["needs_you", "Need you"], ["working", "Working"], ["review", "To review"], ["idle", "Idle"]].forEach(([st, label]) => {
+    const d = el("div", "count"); d.append(el("b", null, String(n(st))), el("span", null, label)); counts.appendChild(d);
+  });
+  $("sub").textContent = all.length + " open sessions · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  const streams = ["All", ...[...new Set(all.map((s) => s.stream))].sort()];
+  const f = $("filters"); f.replaceChildren();
+  streams.forEach((name) => {
+    const b = el("button", null, name + (name === "All" ? "" : " " + all.filter((s) => s.stream === name).length));
+    b.type = "button"; b.setAttribute("aria-pressed", String(name === filter));
+    b.addEventListener("click", () => { filter = name; try { localStorage.setItem("filter", name); } catch (e) {} render(); });
+    f.appendChild(b);
+  });
+
+  document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
+  if ($("peek").open) showPeek();
+  if (view === "floor") { const fb = $("sections"); fb.replaceChildren(); renderFloor(fb, shown); return; }
+  const box = $("sections"); const openIdle = box.querySelector("details[data-k='idle']")?.open;
+  const openAuto = box.querySelector("details[data-k='auto']")?.open;
+  box.replaceChildren();
+  ORDER.forEach(([st, title, hint]) => {
+    const list = shown.filter((s) => s.state === st);
+    if (!list.length) return;
+    const sec = el("section"); const h = el("h2", null, title + " ");
+    h.appendChild(el("small", null, list.length + " · " + hint)); sec.append(h, grid(list)); box.appendChild(sec);
+  });
+  const idle = shown.filter((s) => s.state === "idle");
+  if (idle.length) {
+    const d = el("details"); d.dataset.k = "idle"; if (openIdle) d.open = true;
+    d.append(el("summary", null, "Idle for 3+ days (" + idle.length + ")"), grid(idle)); box.appendChild(d);
+  }
+  const auto = data.sessions.filter((s) => s.automation && (filter === "All" || s.stream === filter));
+  if (auto.length) {
+    const d = el("details"); d.dataset.k = "auto"; if (openAuto) d.open = true;
+    d.append(el("summary", null, "Scheduled runs (" + auto.length + ")"), grid(auto)); box.appendChild(d);
+  }
+  if (!box.children.length) box.appendChild(el("p", "empty", "No sessions in this stream."));
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/sessions", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    data = await r.json(); $("status").hidden = true; render();
+  } catch (e) {
+    $("status").textContent = "Can't reach the dashboard program. It may have stopped; it restarts by itself within a minute."; $("status").hidden = false;
+  }
+}
+$("suggestBtn").addEventListener("click", () => act({ kind: "suggest_titles" }, data.tower.online ? "Asked the tower for new titles" : "Queued: the tower will suggest titles when you start it"));
+document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => {
+  view = b.dataset.v; try { localStorage.setItem("view", view); } catch (e) {} render();
+}));
+$("peekClose").addEventListener("click", () => $("peek").close());
+$("peek").addEventListener("close", () => { peekId = null; openFormState = null; });
+$("peek").addEventListener("click", (e) => { if (e.target === $("peek")) $("peek").close(); });
+try { view = localStorage.getItem("view") || "floor"; } catch (e) {}
+try { filter = localStorage.getItem("filter") || "All"; } catch (e) {}
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>

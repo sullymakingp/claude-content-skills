@@ -1,0 +1,27 @@
+# Secrets. Never commit the real thing.
+.env
+.env.*
+!.env.example
+
+# Working files
+*.mp4
+*.mov
+*.mp3
+*.jpg
+*.png
+!examples/*.png
+output/
+tmp/
+ffmpeg2pass*.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/

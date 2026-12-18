@@ -1,0 +1,109 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"title","type":"string","label":"Title on the paper label","default":"Slow mornings","maxLength":22},
+    {"id":"subtitle","type":"string","label":"Small line under the title","default":"a gentler way to start","maxLength":34},
+    {"id":"sky","type":"color","label":"Sky","default":"#BFE3E6"},
+    {"id":"sun","type":"color","label":"Sun","default":"#F6C453"},
+    {"id":"hill_back","type":"color","label":"Back hills","default":"#8CC3AE"},
+    {"id":"hill_mid","type":"color","label":"Middle hills","default":"#4F9C86"},
+    {"id":"hill_front","type":"color","label":"Front hills","default":"#2D6B5F"},
+    {"id":"ink","type":"color","label":"Title colour","default":"#22313F"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Paper cutout</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --sky: #bfe3e6; --sun: #f6c453; --hill-back: #8cc3ae; --hill-mid: #4f9c86; --hill-front: #2d6b5f; --ink: #22313f; --display: "Outfit", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #bfe3e6; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #skyL { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--sky) 80%, #fff), var(--sky)); }
+      .layer { position: absolute; left: -40px; width: 1160px; overflow: visible; filter: drop-shadow(0 -10px 14px rgba(0, 0, 0, 0.22)); }
+      #sunL { position: absolute; left: 640px; top: 760px; width: 300px; height: 300px; border-radius: 50%; background: var(--sun); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.2)); }
+      .cloud { position: absolute; height: 80px; border-radius: 40px; background: #fdfcf7; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.16)); }
+      .cloud::before, .cloud::after { content: ""; position: absolute; background: #fdfcf7; border-radius: 50%; }
+      .cloud::before { width: 110px; height: 110px; left: 40px; top: -55px; }
+      .cloud::after { width: 80px; height: 80px; left: 120px; top: -35px; }
+      #grain { position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: multiply;
+        background: repeating-linear-gradient(37deg, rgba(0, 0, 0, 0.018) 0 2px, transparent 2px 5px), repeating-linear-gradient(-53deg, rgba(0, 0, 0, 0.015) 0 1px, transparent 1px 4px); }
+      #label { position: absolute; left: 110px; top: 360px; width: 860px; padding: 56px 60px 60px; background: #fffdf6; text-align: center;
+        clip-path: polygon(0% 6%, 4% 2%, 9% 5%, 15% 1%, 22% 4%, 30% 0%, 38% 3%, 46% 1%, 54% 4%, 62% 0%, 70% 3%, 78% 1%, 86% 4%, 93% 1%, 100% 5%, 99% 50%, 100% 95%, 95% 99%, 88% 96%, 80% 100%, 72% 97%, 64% 100%, 56% 96%, 48% 100%, 40% 97%, 32% 100%, 24% 96%, 16% 100%, 8% 97%, 2% 100%, 0% 94%, 1% 50%); }
+      #labelShadow { position: absolute; left: 118px; top: 372px; width: 860px; background: rgba(0, 0, 0, 0.18); filter: blur(8px); }
+      #title { font-family: var(--display); font-weight: 800; font-size: 110px; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
+      #subtitle { margin-top: 20px; font-family: var(--display); font-weight: 500; font-size: 46px; color: var(--ink); opacity: 0.75; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+      <div id="skyL"></div>
+      <div id="stage" class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="sunL" data-layout-ignore></div>
+        <div class="cloud" id="c1" style="left: 80px; top: 800px; width: 260px" data-layout-ignore></div>
+        <div class="cloud" id="c2" style="left: 760px; top: 700px; width: 220px" data-layout-ignore></div>
+        <svg class="layer" id="lb" style="top: 980px; height: 1000px" viewBox="0 0 1160 1000" data-layout-ignore>
+          <path style="fill: var(--hill-back)" d="M0 200 C150 90 300 60 470 140 C620 210 760 40 940 80 C1040 100 1110 150 1160 170 L1160 1000 L0 1000 Z" />
+        </svg>
+        <svg class="layer" id="lm" style="top: 1170px; height: 800px" viewBox="0 0 1160 800" data-layout-ignore>
+          <path style="fill: var(--hill-mid)" d="M0 120 C180 30 330 160 520 110 C700 60 820 170 1000 120 C1080 100 1130 110 1160 120 L1160 800 L0 800 Z" />
+        </svg>
+        <svg class="layer" id="lf" style="top: 1380px; height: 600px" viewBox="0 0 1160 600" data-layout-ignore>
+          <path style="fill: var(--hill-front)" d="M0 140 C200 40 380 120 560 70 C760 20 930 150 1160 60 L1160 600 L0 600 Z" />
+          <g style="fill: color-mix(in srgb, var(--hill-front) 70%, #000)">
+            <path d="M150 120 L190 10 L230 120 Z" /><path d="M210 110 L245 30 L280 110 Z" /><path d="M860 110 L900 0 L940 110 Z" />
+          </g>
+        </svg>
+        <div id="labelShadow" data-layout-ignore></div>
+        <div id="label">
+          <div id="title" data-var-text="title">Slow mornings</div>
+          <div id="subtitle" data-var-text="subtitle">a gentler way to start</div>
+        </div>
+        <div id="grain" data-layout-ignore></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        function build() {
+          fit(document.getElementById("title"), 740, 240, 116, 54);
+          fit(document.getElementById("subtitle"), 740, 120, 46, 28);
+          var lab = document.getElementById("label");
+          document.getElementById("labelShadow").style.height = lab.offsetHeight + "px";
+          var tl = gsap.timeline({ paused: true });
+          // Paper layers rise in, back to front, each landing with a little paper bounce.
+          tl.fromTo("#lb", { y: 500 }, { y: 0, duration: 0.8, ease: "back.out(1.3)" }, 0.0);
+          tl.fromTo("#lm", { y: 600 }, { y: 0, duration: 0.8, ease: "back.out(1.3)" }, 0.15);
+          tl.fromTo("#lf", { y: 700 }, { y: 0, duration: 0.8, ease: "back.out(1.3)" }, 0.3);
+          tl.fromTo("#sunL", { y: 420 }, { y: 0, duration: 1.4, ease: "power3.out" }, 0.2);
+          tl.fromTo("#c1", { x: -420 }, { x: 0, duration: 1.1, ease: "power3.out" }, 0.45);
+          tl.fromTo("#c2", { x: 400 }, { x: 0, duration: 1.1, ease: "power3.out" }, 0.55);
+          // Gentle parallax drift after landing: the world moves, the label holds still.
+          tl.to("#c1", { x: 40, duration: 3.0, ease: "none" }, 1.5);
+          tl.to("#c2", { x: -30, duration: 3.0, ease: "none" }, 1.6);
+          tl.fromTo(["#label", "#labelShadow"], { y: -700, rotation: -8 }, { y: 0, rotation: -2, duration: 0.7, ease: "back.out(1.5)" }, 0.75);
+          tl.to(["#label", "#labelShadow"], { keyframes: { rotation: [-2, 1.2, -0.6, 0] }, duration: 0.6, ease: "power1.out" }, 1.45);
+          tl.set({}, {}, 4.5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

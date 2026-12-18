@@ -1,0 +1,175 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"from","type":"string","label":"Start name","default":"Home","maxLength":20},
+    {"id":"to","type":"string","label":"End name","default":"The studio","maxLength":20},
+    {"id":"title","type":"string","label":"Title card","default":"The long way round","maxLength":32},
+    {"id":"detail","type":"string","label":"Small line on the card (time, distance)","default":"18 min walk · 1.4 km","maxLength":32},
+    {"id":"route","type":"color","label":"Route and pin","default":"#E8412C"},
+    {"id":"land","type":"color","label":"Land","default":"#F1EBDD"},
+    {"id":"water","type":"color","label":"Water","default":"#B9D7E2"},
+    {"id":"park","type":"color","label":"Parks","default":"#CFE2BE"},
+    {"id":"ink","type":"color","label":"Card text","default":"#1C1B1A"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Map route</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --route: #e8412c; --land: #f1ebdd; --water: #b9d7e2; --park: #cfe2be; --ink: #1c1b1a; --ui: "Inter", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #f1ebdd; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: var(--ui); }
+      #cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      #mapsvg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      .road-case { stroke: #ddd2bb; fill: none; stroke-linecap: round; }
+      .road { stroke: #ffffff; fill: none; stroke-linecap: round; }
+      .dist { font-family: var(--ui); font-weight: 700; font-size: 22px; letter-spacing: 0.32em; fill: rgba(60, 50, 40, 0.45); }
+      .pill {
+        position: absolute; display: flex; align-items: center; gap: 12px; padding: 14px 24px 14px 18px; border-radius: 999px;
+        background: #fff; color: var(--ink); font-weight: 800; font-size: 38px; white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      }
+      .pill i { width: 18px; height: 18px; border-radius: 50%; background: var(--route); display: block; flex: 0 0 auto; }
+      #pin { position: absolute; left: 0; top: 0; width: 84px; height: 110px; margin-left: -42px; margin-top: -106px; }
+      #card {
+        position: absolute; left: 70px; top: 310px; max-width: 880px; padding: 30px 38px 30px; border-radius: 28px;
+        background: rgba(255, 255, 255, 0.94); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14); color: var(--ink);
+      }
+      #title { font-size: 60px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
+      #detail { margin-top: 12px; font-size: 34px; font-weight: 600; opacity: 0.6; }
+      #credit { position: absolute; right: 150px; top: 1400px; font-size: 18px; opacity: 0.35; color: #333; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+      <div id="world" class="clip" data-start="0" data-duration="5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="cam">
+          <svg id="mapsvg" viewBox="0 0 1080 1920">
+            <rect x="-400" y="-400" width="1880" height="2720" style="fill:var(--land)" />
+            <g id="map" transform="rotate(-8 540 960)">
+              <!-- Sea in the top-right, a river across the middle, two parks. -->
+              <path style="fill:var(--water)" d="M860 -400 L1600 -400 L1600 760 C1400 700 1250 640 1150 520 C1060 410 1010 330 900 250 C820 190 790 60 860 -400 Z" />
+              <path fill="none" style="stroke:var(--water)" stroke-width="64" stroke-linecap="round" d="M-400 1010 C-100 940 120 1050 380 990 C640 930 760 1020 1000 960 C1200 910 1400 960 1600 920" />
+              <rect style="fill:var(--park)" x="125" y="655" width="190" height="190" rx="16" />
+              <rect style="fill:var(--park)" x="785" y="1095" width="190" height="190" rx="16" />
+              <rect style="fill:var(--park)" x="-95" y="1315" width="190" height="190" rx="16" />
+              <g id="roads"></g>
+              <text data-layout-ignore class="dist" x="140" y="610">OLD TOWN</text>
+              <text data-layout-ignore class="dist" x="600" y="1200">MILL QUARTER</text>
+              <text data-layout-ignore class="dist" x="150" y="1630">SOUTH FIELDS</text>
+              <text data-layout-ignore class="dist" x="1000" y="380">THE BAY</text>
+              <!-- The route: a faint dashed plan, the drawn line over it. -->
+              <path id="plan" d="M330 1300 L330 1080 L550 1080 L550 860 L770 860 L770 640" fill="none" style="stroke:var(--route)" stroke-opacity="0.35" stroke-width="10" stroke-dasharray="4 22" stroke-linecap="round" stroke-linejoin="round" />
+              <path id="routeCase" d="M330 1300 L330 1080 L550 1080 L550 860 L770 860 L770 640" fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+              <path id="routeLine" d="M330 1300 L330 1080 L550 1080 L550 860 L770 860 L770 640" fill="none" style="stroke:var(--route)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+              <circle id="startDot" cx="330" cy="1300" r="22" fill="#fff" style="stroke:var(--route)" stroke-width="10" />
+              <circle id="endRing" cx="770" cy="640" r="24" fill="none" style="stroke:var(--route)" stroke-width="6" opacity="0" />
+            </g>
+          </svg>
+          <div class="pill" id="fromPill"><i></i><span id="from" data-var-text="from">Home</span></div>
+          <div class="pill" id="toPill"><i></i><span id="to" data-var-text="to">The studio</span></div>
+          <svg id="pin" viewBox="0 0 84 110">
+            <ellipse cx="42" cy="104" rx="16" ry="5" fill="rgba(0,0,0,0.25)" />
+            <path d="M42 104 C30 82 6 62 6 40 A36 36 0 0 1 78 40 C78 62 54 82 42 104 Z" style="fill:var(--route)" stroke="#fff" stroke-width="5" />
+            <circle cx="42" cy="40" r="13" fill="#fff" />
+          </svg>
+        </div>
+        <div id="card"><div id="title" data-var-text="title">The long way round</div><div id="detail" data-var-text="detail">18 min walk · 1.4 km</div></div>
+        <div id="credit" data-layout-ignore>Illustrative map</div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        var NS = "http://www.w3.org/2000/svg";
+        // Street grid: blocks of 220, major roads every third street.
+        var roads = document.getElementById("roads");
+        function road(x1, y1, x2, y2, major) {
+          [["road-case", major ? 34 : 22], ["road", major ? 24 : 13]].forEach(function (s) {
+            var l = document.createElementNS(NS, "line");
+            l.setAttribute("class", s[0]);
+            l.setAttribute("stroke-width", s[1]);
+            l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+            roads.appendChild(l);
+          });
+        }
+        for (var x = -330; x <= 1430; x += 220) road(x, -400, x, 2320, (x - 110) % 660 === 0);
+        for (var y = -240; y <= 2220; y += 220) road(-400, y, 1600, y, (y - 860) % 660 === 0);
+
+        // Map space is rotated -8 degrees about (540, 960); HTML labels need screen coordinates.
+        var A = (-8 * Math.PI) / 180;
+        function scr(px, py) {
+          var dx = px - 540, dy = py - 960;
+          return [540 + dx * Math.cos(A) - dy * Math.sin(A), 960 + dx * Math.sin(A) + dy * Math.cos(A)];
+        }
+        var S = scr(330, 1300), E = scr(770, 640);
+        var route = document.getElementById("routeLine"), rcase = document.getElementById("routeCase");
+        var pin = document.getElementById("pin");
+
+        function build() {
+          fit(document.getElementById("title"), 800, 140, 60, 36);
+          fit(document.getElementById("detail"), 800, 50, 34, 22);
+          var fp = document.getElementById("fromPill"), tp = document.getElementById("toPill");
+          fit(fp, 520, 80, 38, 24);
+          fit(tp, 520, 80, 38, 24);
+          // Start label to the right of the start dot; end label above the end pin. Both inside the safe zone.
+          fp.style.left = Math.min(950 - fp.offsetWidth, S[0] + 44) + "px";
+          fp.style.top = S[1] - fp.offsetHeight / 2 + "px";
+          // End label to the left of the pin's head, clear of the title card above.
+          var card = document.getElementById("card");
+          tp.style.left = Math.max(70, E[0] - 56 - tp.offsetWidth) + "px";
+          tp.style.top = Math.max(card.offsetTop + card.offsetHeight + 24, E[1] - 64 - tp.offsetHeight / 2) + "px";
+
+          var len = route.getTotalLength ? route.getTotalLength() : 0;
+          if (!len) len = 1100;
+          [route, rcase].forEach(function (p) { p.style.strokeDasharray = len + " " + len; p.style.strokeDashoffset = len; });
+          var cur = 0, driver = {};
+          Object.defineProperty(driver, "p", {
+            get: function () { return cur; },
+            set: function (p) {
+              cur = p;
+              route.style.strokeDashoffset = String(len * (1 - p));
+              rcase.style.strokeDashoffset = String(len * (1 - p));
+              var pt = route.getPointAtLength ? route.getPointAtLength(len * p) : { x: 330, y: 1300 };
+              var s = scr(pt.x, pt.y);
+              pin.style.left = s[0].toFixed(1) + "px";
+              pin.style.top = s[1].toFixed(1) + "px";
+            },
+          });
+          driver.p = 0;
+
+          var tl = gsap.timeline({ paused: true });
+          // Camera starts close on the start point and pulls out as the route draws.
+          tl.fromTo("#cam", { scale: 1.32, transformOrigin: S[0] + "px " + S[1] + "px" }, { scale: 1, duration: 3.3, ease: "power2.inOut" }, 0);
+          tl.fromTo("#card", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 0.1);
+          tl.fromTo("#fromPill", { opacity: 0, x: -20, scale: 0.9 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: "back.out(1.7)" }, 0.3);
+          tl.fromTo("#pin", { scale: 0, transformOrigin: "50% 95%" }, { scale: 1, duration: 0.4, ease: "back.out(2)" }, 0.35);
+          tl.fromTo(driver, { p: 0 }, { p: 1, duration: 2.5, ease: "power2.inOut" }, 0.75);
+          tl.fromTo("#pin", { y: 0 }, { keyframes: { y: [0, -36, 0, -10, 0] }, duration: 0.55, ease: "power1.out", immediateRender: false }, 3.25);
+          tl.fromTo("#endRing", { attr: { r: 20 }, opacity: 0.9 }, { attr: { r: 70 }, opacity: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, 3.3);
+          tl.fromTo("#toPill", { opacity: 0, y: 20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.7)" }, 3.35);
+          tl.set({}, {}, 5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

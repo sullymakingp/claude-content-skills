@@ -1,0 +1,145 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"word","type":"string","label":"Word drawn in ASCII (1 to 8 letters)","default":"SHIP IT","maxLength":8},
+    {"id":"prompt","type":"string","label":"Command typed at the top","default":"render --style ascii","maxLength":28},
+    {"id":"caption","type":"string","label":"Line under the art","default":"done is better than perfect","maxLength":34},
+    {"id":"phosphor","type":"color","label":"Text colour","default":"#3DFF8F"},
+    {"id":"screen","type":"color","label":"Background","default":"#06100B"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>ASCII</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --phosphor: #3dff8f; --screen: #06100b; --mono: "JetBrains Mono", monospace; --art-font: "Archivo Black", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #06100b; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: var(--mono); color: var(--phosphor); }
+      #bg { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 45%, color-mix(in srgb, var(--screen) 80%, var(--phosphor) 8%), var(--screen) 75%); }
+      #prompt { position: absolute; left: 100px; top: 320px; font-size: 40px; white-space: pre; text-shadow: 0 0 10px color-mix(in srgb, var(--phosphor) 60%, transparent); }
+      pre { position: absolute; left: 100px; top: 500px; font-family: var(--mono); font-size: 20px; line-height: 24px; letter-spacing: 0; white-space: pre; margin: 0; }
+      #artDim { opacity: 0.35; }
+      #art { font-weight: 800; text-shadow: 0 0 8px color-mix(in srgb, var(--phosphor) 70%, transparent), 0 0 22px color-mix(in srgb, var(--phosphor) 35%, transparent); }
+      #caption { position: absolute; left: 100px; width: 840px; font-size: 44px; white-space: nowrap; text-shadow: 0 0 10px color-mix(in srgb, var(--phosphor) 60%, transparent); }
+      #scan { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 4px); }
+      #sweep { position: absolute; left: 0; top: 0; width: 1080px; height: 220px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--phosphor) 10%, transparent) 80%, transparent); }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+      <div id="bg"></div>
+      <div id="stage" class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="prompt">$ </div>
+        <span id="fontprobe" aria-hidden="true" data-layout-ignore style="position:absolute;left:0;top:0;opacity:0;font-family:var(--art-font)">AZ</span>
+        <pre id="artDim" data-layout-ignore></pre>
+        <pre id="art" data-layout-allow-overlap></pre>
+        <div id="caption"></div>
+        <div id="sweep" data-layout-ignore></div>
+        <div id="scan" data-layout-ignore></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        var COLS = 70, ROWS = 30, SS = 4, CH = 24;
+        var RAMP = " .:-=+*#%@";
+        var NOISE = "!<>-_\\/[]{}=+*^?#%&$01";
+        function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+        function build() {
+          // Draw the word on a small canvas (squashed 2:1 because a text cell is twice as tall as wide),
+          // then pick a character for each cell from how much ink it holds.
+          var cv = document.createElement("canvas");
+          cv.width = COLS * SS; cv.height = ROWS * SS;
+          var ctx = cv.getContext("2d");
+          // Two words go on two lines, so the letters can be big.
+          var words = String(V.word).toUpperCase().trim().split(/\s+/);
+          var lines = words.length > 1 ? [words[0], words.slice(1).join(" ")] : words;
+          var fam = getComputedStyle(document.documentElement).getPropertyValue("--art-font").trim() || "sans-serif";
+          var band = cv.height / lines.length;
+          ctx.font = "400px " + fam;
+          var size = Math.min.apply(null, lines.map(function (l) { return (400 * cv.width * 0.92) / (ctx.measureText(l).width || 1); }));
+          size = Math.min(size, band * 2 * 0.8);
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+          lines.forEach(function (l, li) {
+            ctx.save();
+            ctx.translate(cv.width / 2, band * (li + 0.5));
+            ctx.scale(1, 0.5);
+            ctx.font = size + "px " + fam;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillStyle = "#fff";
+            ctx.fillText(l, 0, size * 0.04);
+            ctx.restore();
+          });
+          var px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+          var target = [];
+          for (var r = 0; r < ROWS; r++) {
+            for (var c = 0; c < COLS; c++) {
+              var sum = 0;
+              for (var y = 0; y < SS; y++) for (var x = 0; x < SS; x++) sum += px[((r * SS + y) * cv.width + (c * SS + x)) * 4];
+              var v = sum / (SS * SS * 255);
+              target.push(v < 0.08 ? " " : RAMP.charAt(Math.min(RAMP.length - 1, 1 + Math.floor(v * (RAMP.length - 1)))));
+            }
+          }
+          // Each cell settles at its own time, sweeping left to right with a little scatter.
+          var settle = target.map(function (ch, i) { var c = i % COLS; return 0.9 + (c / COLS) * 1.0 + hash(i) * 0.45; });
+          var noisy = target.map(function (ch, i) { return ch !== " " || hash(i + 7) < 0.06; });
+
+          var art = document.getElementById("art"), dim = document.getElementById("artDim");
+          var prompt = document.getElementById("prompt"), cap = document.getElementById("caption");
+          cap.style.top = 500 + ROWS * CH + 50 + "px";
+          var ptxt = String(V.prompt), ctxt = String(V.caption);
+          var capSize = 44;
+          cap.textContent = ctxt + "_";
+          while (capSize > 26 && cap.scrollWidth > 841) { capSize -= 2; cap.style.fontSize = capSize + "px"; }
+          var last = -1;
+          function paint(t) {
+            var f = Math.floor(t * 30 + 1e-6);
+            if (f === last) return;
+            last = f;
+            var nP = Math.max(0, Math.min(ptxt.length, Math.floor((t - 0.1) / 0.03)));
+            var cursorOn = Math.floor(f / 8) % 2 === 0;
+            prompt.textContent = "$ " + ptxt.slice(0, nP) + (nP < ptxt.length || t < 0.8 ? (cursorOn ? "█" : " ") : "");
+            var a = "", b = "";
+            for (var r = 0; r < ROWS; r++) {
+              for (var c = 0; c < COLS; c++) {
+                var i = r * COLS + c;
+                if (t >= settle[i]) { a += target[i]; b += " "; }
+                else if (t > 0.75 && noisy[i]) { a += " "; b += NOISE.charAt(Math.floor(hash(i * 31 + Math.floor(f / 2)) * NOISE.length)); }
+                else { a += " "; b += " "; }
+              }
+              a += "\n"; b += "\n";
+            }
+            art.textContent = a;
+            dim.textContent = b;
+            var nC = Math.max(0, Math.min(ctxt.length, Math.floor((t - 2.55) / 0.035)));
+            cap.textContent = t < 2.5 ? "" : ctxt.slice(0, nC) + (cursorOn ? "█" : " ");
+          }
+          var cur = 0, driver = {};
+          Object.defineProperty(driver, "t", { get: function () { return cur; }, set: function (v) { cur = v; paint(v); } });
+          paint(0);
+          var tl = gsap.timeline({ paused: true });
+          tl.to(driver, { t: 4.5, duration: 4.5, ease: "none" }, 0);
+          tl.fromTo("#sweep", { y: 300 }, { y: 1400, duration: 1.6, ease: "power1.inOut" }, 0.8);
+          window.__timelines["main"] = tl;
+        }
+        // The art font is only drawn on a canvas, so ask for it explicitly before measuring.
+        if (document.fonts && document.fonts.load) {
+          var fam = getComputedStyle(document.documentElement).getPropertyValue("--art-font").trim() || "sans-serif";
+          Promise.all([document.fonts.load("100px " + fam, "AZ"), document.fonts.ready]).then(build, build);
+        } else build();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"sticky","type":"string","label":"Sticky note text","default":"THE HOOK","maxLength":18},
+    {"id":"note1","type":"string","label":"Handwritten note, line 1","default":"First 2 seconds:","maxLength":26},
+    {"id":"note2","type":"string","label":"Handwritten note, line 2 (gets circled)","default":"show the result","maxLength":26},
+    {"id":"note3","type":"string","label":"Handwritten note, line 3 (blank to hide)","default":"then explain it","maxLength":26},
+    {"id":"chart_title","type":"string","label":"Title on the printed chart","default":"Views per post","maxLength":26},
+    {"id":"points","type":"string","label":"Bar values, comma separated (3 to 9)","default":"3,5,4,6,5,8,13","maxLength":60},
+    {"id":"mat","type":"color","label":"Cutting mat","default":"#1E5B48"},
+    {"id":"sticky_colour","type":"color","label":"Sticky note","default":"#FFD84D"},
+    {"id":"accent","type":"color","label":"Marker and top bar","default":"#E8412C"},
+    {"id":"pen","type":"color","label":"Handwriting ink","default":"#1F2A5C"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Paper desk</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Handwriting uses fonts already on the computer (macOS: Noteworthy, Marker Felt; Windows: Segoe Print, Ink Free). */
+      @font-face { font-family: "KitHand"; src: local("Noteworthy Bold"), local("Noteworthy-Bold"), local("Segoe Print Bold"), local("Segoe Print"), local("Ink Free"), local("Comic Sans MS Bold"), local("Comic Sans MS"); }
+      @font-face { font-family: "KitMarker"; src: local("Marker Felt Wide"), local("MarkerFelt-Wide"), local("Marker Felt"), local("Segoe Print Bold"), local("Ink Free"), local("Comic Sans MS Bold"); }
+      :root {
+        --mat: #1e5b48; --sticky-colour: #ffd84d; --accent: #e8412c; --pen: #1f2a5c;
+        --print: "Inter", sans-serif; --hand: "KitHand", cursive; --marker: "KitMarker", cursive;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #1e5b48; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #desk { position: absolute; left: -60px; top: -100px; width: 1200px; height: 2120px; }
+      #mat {
+        position: absolute; inset: 0;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.22) 2px, transparent 2px) 0 0 / 200px 200px,
+          linear-gradient(90deg, rgba(255, 255, 255, 0.22) 2px, transparent 2px) 0 0 / 200px 200px,
+          linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0 / 40px 40px,
+          linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0 / 40px 40px,
+          radial-gradient(80% 60% at 50% 40%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.25)),
+          var(--mat);
+      }
+      #diag { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 398px, rgba(255, 255, 255, 0.07) 398px 400px); }
+      .paper { position: absolute; box-shadow: 0 18px 30px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.25); }
+      #sheet { left: 150px; top: 470px; width: 640px; height: 540px; background: #fbfaf6; padding: 40px 44px; }
+      #sheet-bar { height: 10px; width: 90px; background: var(--accent); margin-bottom: 18px; }
+      #chart_title { font-family: var(--print); font-weight: 800; font-size: 38px; color: #1b1b1b; letter-spacing: -0.01em; white-space: nowrap; }
+      #sheet-sub { font-family: var(--print); font-size: 22px; color: #5f5f5f; margin-top: 6px; letter-spacing: 0.04em; }
+      #bars { position: absolute; left: 44px; right: 44px; bottom: 54px; height: 300px; display: flex; align-items: flex-end; gap: 16px; border-bottom: 3px solid #1b1b1b; }
+      .bar { flex: 1; background: #2b2b2b; opacity: 0.82; }
+      .bar.hi { background: var(--accent); opacity: 1; }
+      .tape { position: absolute; width: 150px; height: 46px; background: rgba(236, 226, 196, 0.78); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+      #notes {
+        left: 170px; top: 1075px; width: 760px; height: 400px;
+        background:
+          linear-gradient(90deg, transparent 96px, rgba(220, 60, 60, 0.55) 96px 99px, transparent 99px),
+          repeating-linear-gradient(180deg, transparent 0 79px, rgba(70, 110, 200, 0.35) 79px 81px),
+          #fdfbf2;
+        background-position: 0 0, 0 30px, 0 0;
+      }
+      .nl { position: absolute; left: 126px; font-family: var(--hand); color: var(--pen); font-size: 58px; white-space: nowrap; line-height: 80px; }
+      #pin { position: absolute; left: 50%; top: -14px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #ff8a7a, var(--accent) 55%, #7a1408); box-shadow: 0 8px 10px rgba(0, 0, 0, 0.4); }
+      #ring { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+      #ring path { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; opacity: 0.9; }
+      #stickyN {
+        left: 690px; top: 430px; width: 340px; height: 330px; background: var(--sticky-colour);
+        box-shadow: 0 22px 30px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; padding: 30px;
+        background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 22%, transparent 80%, rgba(0, 0, 0, 0.05));
+      }
+      #sticky { font-family: var(--marker); color: #1a1a1a; font-size: 72px; line-height: 1.02; text-align: center; text-transform: uppercase; }
+      #pencil { position: absolute; left: 640px; top: 1580px; width: 520px; height: 34px; }
+      #pencil .body { position: absolute; left: 60px; top: 0; width: 400px; height: 34px; background: linear-gradient(180deg, #ffcf4a, #f0a81c 60%, #d48a0e); }
+      #pencil .tip { position: absolute; left: 0; top: 0; width: 0; height: 0; border-top: 17px solid transparent; border-bottom: 17px solid transparent; border-right: 60px solid #e9c9a0; }
+      #pencil .lead { position: absolute; left: 0; top: 11px; width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 20px solid #333; }
+      #pencil .end { position: absolute; left: 460px; top: 0; width: 60px; height: 34px; background: linear-gradient(180deg, #e88, #c55); border-left: 10px solid #bbb; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5.5" data-width="1080" data-height="1920">
+      <div id="desk-clip" class="clip" data-start="0" data-duration="5.5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="desk">
+          <div id="mat"></div>
+          <div id="diag"></div>
+          <div id="pencil" data-layout-ignore><div class="body"></div><div class="tip"></div><div class="lead"></div><div class="end"></div></div>
+          <div id="sheet" class="paper">
+            <div id="sheet-bar"></div>
+            <div id="chart_title" data-var-text="chart_title">Views per post</div>
+            <div id="sheet-sub">PRINTOUT · LAST 7 POSTS</div>
+            <div id="bars"></div>
+            <div class="tape" style="left: -50px; top: -14px; transform: rotate(-32deg)"></div>
+            <div class="tape" style="right: -50px; top: -14px; transform: rotate(30deg)"></div>
+          </div>
+          <div id="notes" class="paper">
+            <div class="nl" id="n1" data-var-text="note1">First 2 seconds:</div>
+            <div class="nl" id="n2" data-var-text="note2">show the result</div>
+            <div class="nl" id="n3" data-var-text="note3">then explain it</div>
+            <svg id="ring" width="760" height="400"><path id="ringPath" /></svg>
+            <div id="pin"></div>
+          </div>
+          <div id="stickyN" class="paper"><div id="sticky" data-var-text="sticky">THE HOOK</div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        var pts = String(V.points).split(/[,\s]+/).map(parseFloat).filter(isFinite).slice(0, 9);
+        if (pts.length < 3) pts = [3, 5, 4, 6, 5, 8, 13];
+        var hi = Math.max.apply(null, pts) || 1;
+        var bars = document.getElementById("bars");
+        pts.forEach(function (v, i) {
+          var b = document.createElement("div");
+          b.className = "bar" + (i === pts.length - 1 ? " hi" : "");
+          b.id = "bar-" + i;
+          b.style.height = Math.max(4, (v / hi) * 100) + "%";
+          bars.appendChild(b);
+        });
+        // Note lines sit on the ruled lines; the third is optional.
+        var lines = ["n1", "n2", "n3"].filter(function (id, i) { return i < 2 || String(V.note3 || "").trim() !== ""; });
+        if (lines.length === 2) document.getElementById("n3").style.display = "none";
+        var notes = document.getElementById("notes");
+        notes.style.height = 80 + lines.length * 80 + 60 + "px";
+
+        function build() {
+          fit(document.getElementById("chart_title"), 552, 60, 38, 24);
+          fit(document.getElementById("sticky"), 280, 270, 76, 34);
+          lines.forEach(function (id, i) {
+            var el = document.getElementById(id);
+            el.style.top = 30 + 80 * (i + 0.5) + 6 + "px";
+            fit(el, 600, 90, 58, 30);
+          });
+          // A loose hand-drawn ellipse around line 2, inside the notes paper so it shares its tilt.
+          var n2 = document.getElementById("n2");
+          var x = n2.offsetLeft, y = n2.offsetTop, w = n2.offsetWidth, h = n2.offsetHeight;
+          var cx = x + w / 2, cy = y + h / 2 + 4, rx = w / 2 + 30, ry = h / 2 + 4;
+          var d = "";
+          for (var k = 0; k <= 64; k++) {
+            var a = -Math.PI * 0.9 + (k / 64) * Math.PI * 2.12;
+            var wob = 1 + 0.035 * Math.sin(k * 0.7);
+            var px = cx + Math.cos(a) * rx * wob, py = cy + Math.sin(a) * ry * wob - k * 0.25;
+            d += (k ? " L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+          }
+          var ring = document.getElementById("ringPath");
+          ring.setAttribute("d", d);
+          var rl = ring.getTotalLength ? ring.getTotalLength() : 0;
+          if (!rl) rl = 1600;
+          ring.style.strokeDasharray = rl + " " + rl;
+
+          var tl = gsap.timeline({ paused: true });
+          // Camera: a slow settle over the whole desk (the world moves, the papers land).
+          tl.fromTo("#desk", { scale: 1.1, rotation: 1.2, transformOrigin: "50% 45%" }, { scale: 1, rotation: 0, duration: 5.5, ease: "power2.out" }, 0);
+          tl.set("#sheet", { rotation: -3 }, 0);
+          tl.fromTo(".bar", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.6, ease: "expo.out", stagger: 0.05 }, 0.05);
+          tl.fromTo("#notes", { x: -340, y: 640, rotation: -14 }, { x: 0, y: 0, rotation: 2, duration: 0.75, ease: "power3.out" }, 0.25);
+          tl.fromTo("#pin", { scale: 2.2, opacity: 0, y: -30 }, { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: "back.out(2.5)" }, 0.95);
+          // Handwriting: the lines write on, left to right, inside a fixed window (0.95 s to 2.7 s)
+          // so the sticky slap and the marker circle always land at the same moment (and on their sound cues).
+          var t = 0.95, per = 1.75 / lines.length;
+          lines.forEach(function (id) {
+            tl.fromTo("#" + id, { clipPath: "inset(-20% 100% -20% 0%)" }, { clipPath: "inset(-20% 0% -20% 0%)", duration: per - 0.06, ease: "none" }, t);
+            t += per;
+          });
+          var slap = 2.8;
+          tl.fromTo("#stickyN", { scale: 1.5, rotation: 16, opacity: 0, y: -60 }, { scale: 1, rotation: 5, opacity: 1, y: 0, duration: 0.32, ease: "back.out(1.4)" }, slap);
+          tl.to("#desk", { keyframes: { x: [0, -7, 6, -3, 0] }, duration: 0.22, ease: "none" }, slap + 0.22);
+          tl.fromTo("#ringPath", { strokeDashoffset: rl }, { strokeDashoffset: 0, duration: 0.6, ease: "power1.inOut" }, slap + 0.65);
+          tl.set({}, {}, 5.5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

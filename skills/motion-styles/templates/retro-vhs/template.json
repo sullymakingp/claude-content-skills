@@ -1,0 +1,14 @@
+{
+ "summary": "A home-video tape look: blue VCR screen, then a faded sunset picture with a chromatic-split title, scanlines, noise, a rolling tracking band, camcorder date stamp and a ticking tape counter.",
+ "best_for": "Throwbacks, 'how it started', origin stories, nostalgia hooks, before-and-after reveals.",
+ "duration": 4.5,
+ "brand_colours": {"accent": "accent", "ink": "light"},
+ "brand_font": {"css_var": "--display", "fallback": "'Archivo Black', sans-serif"},
+ "cues": [
+  {"t": 0.02, "sfx": "click-button-medium", "gain": -8, "why": "PLAY pressed"},
+  {"t": 0.34, "sfx": "digital-glitch-subtle", "gain": -10, "why": "tape picture snaps in"},
+  {"t": 0.9, "sfx": "whoosh-medium-soft", "gain": -12, "why": "subtitle tape wipes on"},
+  {"t": 2.56, "sfx": "digital-glitch-clear", "gain": -13, "why": "tracking glitch"}
+ ],
+ "example": {"title": "Rewind", "subtitle": "how it all started", "date_stamp": "AUG 12 1995"}
+}

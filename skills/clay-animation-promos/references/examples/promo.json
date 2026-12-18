@@ -1,0 +1,15 @@
+{
+  "out": "finals/northwind_before_after_9x16.mp4",
+  "post_caption": "From every evening at the hob to dinner sorted by Sunday. First box, link in bio. #mealprep #weeknightdinners",
+  "voice_gain_db": 0,
+  "music": "",
+  "music_db": -20,
+  "scenes": [
+    {"clips": ["clips/before.mp4"], "vo": ["vo/line1.mp3"],
+     "text": {"style": "hook", "label": "BEFORE", "big": ["EVERY EVENING"], "small": "gone on cooking", "pos": "top"}},
+    {"clips": ["clips/after.mp4", "clips/after_2.mp4"], "vo": ["vo/line2.mp3"],
+     "text": {"style": "hook", "label": "AFTER", "big": ["DINNER, SORTED*"], "pos": "top", "footnote": "*Five meals a box"}},
+    {"end_card": {"title": ["Your evenings,", "back."], "sub": ["Northwind Kitchen"], "button": "Order your first box", "small": "Link in bio"},
+     "vo": ["vo/line3.mp3", "vo/line4.mp3"]}
+  ]
+}

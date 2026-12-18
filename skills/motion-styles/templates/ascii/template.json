@@ -1,0 +1,17 @@
+{
+ "summary": "A terminal: a command types itself, then a word appears as big ASCII art, decoding left to right out of scrambled characters, and a caption types underneath.",
+ "best_for": "Tech, AI and coding topics, 'shipping' moments, a one-word reveal with a nerdy feel.",
+ "duration": 4.5,
+ "brand_colours": {"phosphor": "highlight", "screen": "accent_dark"},
+ "brand_font": {"css_var": "--art-font", "fallback": "'Archivo Black', sans-serif"},
+ "cues": [
+  {"t": 0.1, "sfx": "keyboard-letter-soft", "gain": -12, "why": "command typing"},
+  {"t": 0.3, "sfx": "keyboard-letter-medium", "gain": -12, "why": "command typing"},
+  {"t": 0.5, "sfx": "keyboard-letter-soft", "gain": -12, "why": "command typing"},
+  {"t": 0.8, "sfx": "digital-glitch-subtle", "gain": -14, "why": "art starts decoding"},
+  {"t": 1.3, "sfx": "digital-glitch-clear", "gain": -16, "why": "decoding"},
+  {"t": 2.25, "sfx": "click-clip-soft", "gain": -10, "why": "art resolved"},
+  {"t": 2.6, "sfx": "keyboard-letter-medium", "gain": -13, "why": "caption types"}
+ ],
+ "example": {"word": "SHIP IT", "prompt": "render --style ascii", "caption": "done is better than perfect"}
+}

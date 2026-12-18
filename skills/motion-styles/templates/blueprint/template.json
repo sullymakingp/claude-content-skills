@@ -1,0 +1,76 @@
+{
+ "summary": "A blueprint sheet: the title types on, an isometric technical drawing draws itself line by line, then three numbered callouts point at its parts.",
+ "best_for": "Breaking an idea into 3 parts, 'the anatomy of...', frameworks, how something is built.",
+ "duration": 5,
+ "brand_colours": {
+  "paper": "accent_dark",
+  "line": "light",
+  "accent": "accent"
+ },
+ "brand_font": {
+  "css_var": "--title-font",
+  "fallback": "'JetBrains Mono', monospace"
+ },
+ "cues": [
+  {
+   "t": 0.08,
+   "sfx": "keyboard-letter-soft",
+   "gain": -12,
+   "why": "title types on"
+  },
+  {
+   "t": 0.2,
+   "sfx": "keyboard-letter-medium",
+   "gain": -12,
+   "why": "title types on"
+  },
+  {
+   "t": 0.32,
+   "sfx": "keyboard-letter-soft",
+   "gain": -12,
+   "why": "title types on"
+  },
+  {
+   "t": 0.44,
+   "sfx": "keyboard-letter-medium",
+   "gain": -12,
+   "why": "title types on"
+  },
+  {
+   "t": 0.56,
+   "sfx": "keyboard-letter-soft",
+   "gain": -12,
+   "why": "title types on"
+  },
+  {
+   "t": 0.5,
+   "sfx": "whoosh-medium-soft",
+   "gain": -15,
+   "why": "drawing starts"
+  },
+  {
+   "t": 2.17,
+   "sfx": "pop-small-bubble",
+   "gain": -9,
+   "why": "callout 1"
+  },
+  {
+   "t": 2.49,
+   "sfx": "pop-small-bubble",
+   "gain": -9,
+   "why": "callout 2"
+  },
+  {
+   "t": 2.81,
+   "sfx": "pop-small-bubble",
+   "gain": -9,
+   "why": "callout 3"
+  }
+ ],
+ "example": {
+  "title": "Anatomy of a habit",
+  "label1": "Cue",
+  "label2": "Routine",
+  "label3": "Reward"
+ }
+}

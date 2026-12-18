@@ -1,0 +1,224 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"line1","type":"string","label":"Board line 1","default":"NEXT STOP","maxLength":10},
+    {"id":"line2","type":"string","label":"Board line 2","default":"DAY 30","maxLength":10},
+    {"id":"line3","type":"string","label":"Board line 3 (blank for two lines)","default":"","maxLength":10},
+    {"id":"header","type":"string","label":"Small label on the board","default":"Now arriving","maxLength":20},
+    {"id":"caption","type":"string","label":"Line under the board (blank to hide)","default":"The streak most people never reach","maxLength":48},
+    {"id":"bg","type":"color","label":"Background","default":"#101114"},
+    {"id":"board","type":"color","label":"Board and flaps","default":"#1B1C21"},
+    {"id":"glyph","type":"color","label":"Letters","default":"#F4EFE2"},
+    {"id":"accent","type":"color","label":"Accent (label, lamp)","default":"#FFB000"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Split-flap</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #101114; --board: #1b1c21; --glyph: #f4efe2; --accent: #ffb000;
+        --flap-font: "Oswald", sans-serif;
+        --caption-font: "Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #101114; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #bg {
+        position: absolute; inset: 0;
+        background: radial-gradient(110% 60% at 50% 36%, color-mix(in srgb, var(--bg) 70%, #ffffff 9%) 0%, var(--bg) 60%, color-mix(in srgb, var(--bg) 70%, #000) 100%);
+      }
+      #rig { position: absolute; inset: 0; }
+      #housing {
+        position: absolute; left: 70px; width: 940px; border-radius: 26px; padding: 30px 30px 36px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--board) 85%, #fff 6%), color-mix(in srgb, var(--board) 80%, #000));
+        box-shadow: 0 50px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 2px rgba(0, 0, 0, 0.5);
+      }
+      #hdr { display: flex; align-items: center; gap: 16px; height: 46px; margin-bottom: 22px; padding-left: 4px; }
+      #lamp { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px var(--accent); }
+      #header {
+        font-family: var(--caption-font); font-weight: 800; font-size: 30px; letter-spacing: 0.22em;
+        text-transform: uppercase; color: var(--accent); white-space: nowrap;
+      }
+      .row { display: flex; justify-content: center; }
+      .sf-cell {
+        position: relative; flex: 0 0 auto; perspective: 900px; border-radius: 8px;
+        background: color-mix(in srgb, var(--board) 60%, #000);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      }
+      .sf-face {
+        position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--board) 92%, #fff 8%) 0%, var(--board) 100%);
+      }
+      .sf-top, .sf-leaf-a { top: 0; border-radius: 8px 8px 0 0; }
+      .sf-bot, .sf-leaf-b {
+        top: 50%; border-radius: 0 0 8px 8px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--board) 85%, #000) 0%, color-mix(in srgb, var(--board) 95%, #fff 5%) 100%);
+      }
+      .sf-leaf-a { transform-origin: 50% 100%; z-index: 3; backface-visibility: hidden; }
+      .sf-leaf-b { transform-origin: 50% 0%; z-index: 3; backface-visibility: hidden; }
+      .sf-glyph {
+        position: absolute; left: 0; width: 100%; display: block; text-align: center;
+        font-family: var(--flap-font); font-weight: 600; color: var(--glyph); white-space: pre;
+      }
+      .sf-seam { position: absolute; left: 0; top: 50%; width: 100%; height: 3px; margin-top: -1.5px; background: rgba(0, 0, 0, 0.75); z-index: 4; }
+      #caption {
+        position: absolute; left: 90px; width: 860px; text-align: left;
+        font-family: var(--caption-font); font-weight: 700; font-size: 60px; line-height: 1.15; color: var(--glyph);
+      }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+      <div id="bg"></div>
+      <div id="rig" class="clip" data-start="0" data-duration="4.5" data-track-index="1">
+        <div id="housing">
+          <div id="hdr"><div id="lamp"></div><div id="header" data-var-text="header">Now arriving</div></div>
+          <div id="rows"></div>
+        </div>
+        <div id="caption" data-var-text="caption">The streak most people never reach</div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) {
+            size -= 2;
+            el.style.fontSize = size + "px";
+          }
+          return size;
+        }
+
+        // Drum order of a real board: blank, A-Z, 0-9, punctuation. A cell only ever walks forward.
+        var ALPHA = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,'!?&-:%+$#/";
+        var N = ALPHA.length;
+        var FLIP = 0.062, CELL_STAGGER = 0.035, ROW_STAGGER = 0.16, T0 = 0.25;
+
+        var lines = [V.line1, V.line2, V.line3]
+          .map(function (s) { return String(s || "").toUpperCase(); })
+          .filter(function (s, i) { return i < 2 || s.trim() !== ""; });
+        var cols = Math.max(6, Math.min(10, Math.max.apply(null, lines.map(function (s) { return s.length; }))));
+        var GAP = 8, inner = 940 - 60;
+        var cw = Math.floor((inner - (cols - 1) * GAP) / cols);
+        var chh = Math.round(cw * 1.62);
+
+        // Seeded random so every render is identical.
+        var seed = 7;
+        function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+        var rowsEl = document.getElementById("rows");
+        var cells = [];
+        function face(cls, glyphTop) {
+          var f = document.createElement("div");
+          f.className = "sf-face " + cls;
+          var g = document.createElement("span");
+          g.className = "sf-glyph";
+          g.style.height = chh + "px";
+          g.style.lineHeight = chh + "px";
+          g.style.fontSize = Math.round(chh * 0.78) + "px";
+          g.style.top = glyphTop + "px";
+          f.appendChild(g);
+          return f;
+        }
+        lines.forEach(function (text, r) {
+          var row = document.createElement("div");
+          row.className = "row";
+          row.style.gap = GAP + "px";
+          row.style.marginTop = r ? "12px" : "0";
+          var lead = Math.round((cols - text.length) / 2);
+          for (var c = 0; c < cols; c++) {
+            var ch = c >= lead && c < lead + text.length ? text.charAt(c - lead) : " ";
+            var target = Math.max(0, ALPHA.indexOf(ch));
+            var spin = 7 + Math.floor(rnd() * 11);
+            var start = (((target - spin) % N) + N) % N;
+            var cell = document.createElement("div");
+            cell.className = "sf-cell";
+            cell.id = "sf-" + r + "-" + c;
+            cell.style.width = cw + "px";
+            cell.style.height = chh + "px";
+            cell.setAttribute("data-layout-allow-overlap", "");
+            cell.setAttribute("data-layout-allow-occlusion", "");
+            cell.setAttribute("data-layout-allow-overflow", "");
+            cell.setAttribute("data-layout-ignore", "");
+            var top = face("sf-top", 0), bot = face("sf-bot", -Math.round(chh / 2));
+            var la = face("sf-leaf-a", 0), lb = face("sf-leaf-b", -Math.round(chh / 2));
+            var seam = document.createElement("div");
+            seam.className = "sf-seam";
+            [top, bot, la, lb, seam].forEach(function (e) { cell.appendChild(e); });
+            row.appendChild(cell);
+            cells.push({ start: start, steps: spin, delay: T0 + r * ROW_STAGGER + c * CELL_STAGGER,
+              top: top.firstChild, bot: bot.firstChild, la: la, lb: lb, ga: la.firstChild, gb: lb.firstChild });
+          }
+          rowsEl.appendChild(row);
+        });
+
+        function clear(leaf, g) { leaf.style.opacity = "0"; leaf.style.transform = ""; leaf.style.filter = ""; g.textContent = ""; }
+        function show(leaf, g, ch, ang, shade) {
+          g.textContent = ch; leaf.style.opacity = "1";
+          leaf.style.transform = "rotateX(" + ang.toFixed(2) + "deg)";
+          leaf.style.filter = "brightness(" + shade + ")";
+        }
+        // Pure function of time: any frame can be drawn on its own.
+        function paint(t) {
+          for (var i = 0; i < cells.length; i++) {
+            var c = cells[i];
+            var tl = t - c.delay;
+            var raw = tl <= 0 ? 0 : tl / FLIP;
+            var n = Math.floor(raw), p = raw - n;
+            if (n >= c.steps) { n = c.steps; p = 0; }
+            var out = ALPHA.charAt((c.start + n) % N), inc = ALPHA.charAt((c.start + n + 1) % N);
+            if (!(n < c.steps && p > 0)) {
+              c.top.textContent = out; c.bot.textContent = out;
+              clear(c.la, c.ga); clear(c.lb, c.gb);
+              continue;
+            }
+            c.top.textContent = inc; c.bot.textContent = out;
+            var th = 180 * p * p, shade = (1 - 0.5 * Math.sin((th * Math.PI) / 180)).toFixed(3);
+            if (th < 90) { show(c.la, c.ga, out, -th, shade); clear(c.lb, c.gb); }
+            else { clear(c.la, c.ga); show(c.lb, c.gb, inc, 180 - th, shade); }
+          }
+        }
+
+        function build() {
+          var housing = document.getElementById("housing");
+          fit(document.getElementById("header"), 820, 46, 30, 20);
+          var cap = document.getElementById("caption");
+          fit(cap, 860, 220, 60, 34);
+          // Centre board + caption as one block between y 300 and 1400.
+          var hb = housing.offsetHeight, hc = V.caption ? cap.offsetHeight + 60 : 0;
+          var top = Math.round(300 + Math.max(0, (1080 - hb - hc) / 2));
+          housing.style.top = top + "px";
+          cap.style.top = top + hb + 60 + "px";
+          if (!V.caption) cap.style.display = "none";
+
+          var dt = 0, driver = {};
+          Object.defineProperty(driver, "t", { get: function () { return dt; }, set: function (v) { dt = v; paint(v); } });
+          paint(0);
+          var tl = gsap.timeline({ paused: true });
+          tl.fromTo("#housing", { y: 40, rotationX: 8, transformPerspective: 1600, opacity: 0.6 },
+            { y: 0, rotationX: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 0);
+          tl.to(driver, { t: 4.5, duration: 4.5, ease: "none" }, 0);
+          var settle = T0 + (lines.length - 1) * ROW_STAGGER + (cols - 1) * CELL_STAGGER + 17 * FLIP;
+          tl.fromTo("#lamp", { opacity: 0.25 }, { opacity: 1, duration: 0.12, ease: "none" }, settle);
+          tl.fromTo("#caption", { opacity: 0, y: 24, filter: "blur(6px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, settle + 0.15);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+ "summary": "A route draws across an illustrated (made-up) town map while a pin travels it; the camera pulls out and the destination label pops.",
+ "best_for": "Journeys and 'how I got here' stories, before/after paths, a commute or travel moment, step A to step B.",
+ "duration": 5,
+ "brand_colours": {"route": "accent", "ink": "accent_dark"},
+ "brand_font": {"css_var": "--ui", "fallback": "'Inter', sans-serif"},
+ "cues": [
+  {"t": 0.35, "sfx": "pop-medium-in", "gain": -9, "why": "start pin appears"},
+  {"t": 1.4, "sfx": "whoosh-slow-soft", "gain": -13, "why": "pin travels the route"},
+  {"t": 3.3, "sfx": "tone-ding-high", "gain": -9, "why": "pin lands, destination pops"}
+ ],
+ "example": {"from": "Home", "to": "The studio", "title": "The long way round", "detail": "18 min walk · 1.4 km"}
+}

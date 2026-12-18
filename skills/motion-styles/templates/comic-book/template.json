@@ -1,0 +1,14 @@
+{
+ "summary": "A comic page: a caption box, a burst panel where a huge sound word slams in on a starburst with a screen shake, then a speech bubble pops and fills word by word.",
+ "best_for": "Surprise moments, plot twists, 'and then this happened', reactions.",
+ "duration": 4.5,
+ "brand_colours": {"burst": "highlight", "rays": "accent"},
+ "brand_font": {"css_var": "--display", "fallback": "'Archivo Black', sans-serif"},
+ "cues": [
+  {"t": 0.12, "sfx": "swish-medium", "gain": -12, "why": "panel slams in"},
+  {"t": 0.85, "sfx": "impact-medium-firm", "gain": -8, "why": "sound word hits, page shakes"},
+  {"t": 1.3, "sfx": "whoosh-fast-soft", "gain": -12, "why": "second panel slides in"},
+  {"t": 1.58, "sfx": "pop-small-in", "gain": -8, "why": "speech bubble pops"}
+ ],
+ "example": {"caption": "Meanwhile...", "sfx_word": "Boom!", "bubble": "Wait... it actually worked?"}
+}

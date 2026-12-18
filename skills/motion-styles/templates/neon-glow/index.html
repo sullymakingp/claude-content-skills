@@ -1,0 +1,107 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"line1","type":"string","label":"Big neon line","default":"Open late","maxLength":14},
+    {"id":"line2","type":"string","label":"Second neon line","default":"ideas served daily","maxLength":24},
+    {"id":"tube1","type":"color","label":"Main tube colour","default":"#FF3EA5"},
+    {"id":"tube2","type":"color","label":"Second tube colour","default":"#33E1FF"},
+    {"id":"wall","type":"color","label":"Wall","default":"#1A1420"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Neon glow</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --tube1: #ff3ea5; --tube2: #33e1ff; --wall: #1a1420; --display: "Nunito", sans-serif; --sub-font: "Montserrat", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #1a1420; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #wall {
+        position: absolute; inset: 0;
+        background:
+          linear-gradient(rgba(0, 0, 0, 0.45) 4px, transparent 4px) 0 0 / 100% 70px,
+          linear-gradient(90deg, rgba(0, 0, 0, 0.45) 4px, transparent 4px) 0 0 / 180px 140px,
+          linear-gradient(90deg, rgba(0, 0, 0, 0.45) 4px, transparent 4px) 90px 70px / 180px 140px,
+          var(--wall);
+      }
+      #spill { position: absolute; inset: 0; background: radial-gradient(60% 34% at 50% 44%, color-mix(in srgb, var(--tube1) 38%, transparent), transparent 70%); }
+      #spill2 { position: absolute; inset: 0; background: radial-gradient(55% 20% at 50% 66%, color-mix(in srgb, var(--tube2) 28%, transparent), transparent 70%); }
+      #dark { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.75)); }
+      #sign { position: absolute; left: 60px; width: 960px; top: 520px; text-align: center; }
+      #frame { position: absolute; left: 90px; top: 430px; width: 900px; height: 900px; border-radius: 60px; border: 9px solid #fff;
+        box-shadow: 0 0 8px #fff, 0 0 22px var(--tube2), 0 0 50px var(--tube2), inset 0 0 22px var(--tube2); }
+      #line1 { width: fit-content; margin: 0 auto; font-family: var(--display); font-weight: 900; font-size: 220px; line-height: 1; color: #fff8fc; white-space: nowrap; text-transform: lowercase;
+        text-shadow: 0 0 6px #fff, 0 0 18px var(--tube1), 0 0 40px var(--tube1), 0 0 80px var(--tube1), 0 0 140px var(--tube1); }
+      #line2 { width: fit-content; margin: 60px auto 0; font-family: var(--sub-font); font-weight: 600; font-size: 64px; letter-spacing: 0.12em; text-transform: uppercase; color: #f2fdff; white-space: nowrap;
+        text-shadow: 0 0 5px #fff, 0 0 14px var(--tube2), 0 0 32px var(--tube2), 0 0 64px var(--tube2); }
+      .off { opacity: 0.18; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+      <div id="wall" data-layout-ignore></div>
+      <div id="stage" class="clip" data-start="0" data-duration="4" data-track-index="1" style="position:absolute;inset:0">
+        <div id="spill" data-layout-ignore></div>
+        <div id="spill2" data-layout-ignore></div>
+        <div id="frame" data-layout-ignore></div>
+        <div id="sign">
+          <div id="line1" data-var-text="line1">Open late</div>
+          <div id="line2" data-var-text="line2">ideas served daily</div>
+        </div>
+        <div id="dark" data-layout-ignore></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        // A tube warming up: fixed on/off pattern per frame (30 fps), then steady.
+        var F1 = "0000001101000111100110111111111111111111111";
+        var F2 = "0000000000000000000110001011101111111111111";
+        var FRAME = "000000000000011100111111111111111111111111";
+        function lvl(pattern, fr) { return fr < pattern.length ? (pattern.charAt(fr) === "1" ? 1 : 0.12) : 1; }
+
+        function build() {
+          var l1 = document.getElementById("line1"), l2 = document.getElementById("line2");
+          fit(l1, 760, 260, 220, 90);
+          fit(l2, 700, 90, 60, 28);
+          var sign = document.getElementById("sign");
+          sign.style.top = Math.round(880 - sign.offsetHeight / 2) + "px";
+          var s1 = document.getElementById("spill"), s2 = document.getElementById("spill2"), fr = document.getElementById("frame");
+          function paint(t) {
+            var f = Math.floor(t * 30 + 1e-6);
+            var a = lvl(F1, f), b = lvl(F2, f), c = lvl(FRAME, f);
+            // After warm-up, a faint hum: one dip every couple of seconds.
+            if (f > 80 && f % 57 === 0) a = 0.75;
+            l1.style.opacity = a; s1.style.opacity = a;
+            l2.style.opacity = b; s2.style.opacity = b;
+            fr.style.opacity = c * 0.9;
+          }
+          var cur = 0, driver = {};
+          Object.defineProperty(driver, "t", { get: function () { return cur; }, set: function (v) { cur = v; paint(v); } });
+          paint(0);
+          var tl = gsap.timeline({ paused: true });
+          tl.to(driver, { t: 4, duration: 4, ease: "none" }, 0);
+          tl.fromTo("#sign", { scale: 1.06 }, { scale: 1, duration: 1.6, ease: "power2.out" }, 0);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

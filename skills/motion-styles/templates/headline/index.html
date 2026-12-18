@@ -1,0 +1,204 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"headline","type":"string","label":"Headline","default":"The quiet habit that changed how we work","maxLength":80},
+    {"id":"highlight","type":"string","label":"Phrase to highlight (must be in the headline)","default":"changed how we work","maxLength":40},
+    {"id":"kicker","type":"string","label":"Section label above the headline","default":"Opinion","maxLength":24},
+    {"id":"subhead","type":"string","label":"Line under the headline","default":"A short read on doing less, better.","maxLength":70},
+    {"id":"masthead","type":"string","label":"Newspaper name","default":"The Morning Ledger","maxLength":24},
+    {"id":"dateline","type":"string","label":"Small line under the masthead","default":"Saturday edition · Late final","maxLength":40},
+    {"id":"marker","type":"color","label":"Highlighter colour","default":"#FFE066"},
+    {"id":"ink","type":"color","label":"Ink colour","default":"#161412"},
+    {"id":"paper","type":"color","label":"Paper colour","default":"#F2EDE2"},
+    {"id":"kicker_colour","type":"color","label":"Section label colour","default":"#B3261E"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Headline</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --marker: #ffe066;
+        --ink: #161412;
+        --paper: #f2ede2;
+        --kicker-colour: #b3261e;
+        --serif: "Playfair Display", serif;
+        --body: "EB Garamond", serif;
+        --label: "Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #1d1b19; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #desk {
+        position: absolute; inset: 0;
+        background: radial-gradient(120% 80% at 50% 45%, #3a3632 0%, #1f1c1a 70%, #121110 100%);
+      }
+      #page-wrap { position: absolute; left: -50px; top: -40px; width: 1180px; height: 2000px; }
+      #page {
+        position: absolute; inset: 0;
+        background:
+          radial-gradient(circle at 20% 30%, rgba(120, 100, 70, 0.07), transparent 40%),
+          radial-gradient(circle at 80% 70%, rgba(120, 100, 70, 0.06), transparent 45%),
+          repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.012) 0 2px, transparent 2px 4px),
+          var(--paper);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+        color: var(--ink);
+      }
+      #col { position: absolute; left: 130px; top: 330px; width: 870px; display: flex; flex-direction: column; }
+      #mast-rule-top, #mast-rule-bot { height: 0; border-top: 3px solid var(--ink); }
+      #mast-rule-bot { border-top: 1px solid var(--ink); margin-top: 6px; }
+      #masthead {
+        font-family: var(--serif); font-weight: 900; text-align: center; white-space: nowrap;
+        font-size: 92px; line-height: 1.1; letter-spacing: -0.01em; padding: 14px 0 6px;
+      }
+      #dateline {
+        font-family: var(--label); font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase;
+        text-align: center; padding: 10px 0 12px; border-top: 1px solid var(--ink); opacity: 0.8;
+      }
+      #kicker {
+        margin-top: 46px; font-family: var(--label); font-weight: 800; font-size: 28px;
+        letter-spacing: 0.2em; text-transform: uppercase; color: var(--kicker-colour);
+      }
+      #headline {
+        margin-top: 14px; font-family: var(--serif); font-weight: 900; line-height: 1.04;
+        letter-spacing: -0.02em; font-size: 118px; width: 870px;
+      }
+      .hl {
+        background-image: linear-gradient(176deg, transparent 0 14%, var(--marker) 14% 90%, transparent 90%);
+        background-repeat: no-repeat; background-size: 0% 100%;
+        -webkit-box-decoration-break: clone; box-decoration-break: clone;
+        border-radius: 6px;
+      }
+      #subhead { margin-top: 26px; font-family: var(--body); font-style: italic; font-size: 46px; line-height: 1.2; opacity: 0.85; }
+      #byline {
+        margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, 0.35);
+        font-family: var(--label); font-size: 20px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.6;
+      }
+      #body { margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 34px; }
+      .bcol { display: flex; flex-direction: column; gap: 15px; }
+      .bar { height: 11px; background: rgba(22, 20, 18, 0.28); border-radius: 2px; }
+      .photo {
+        height: 250px; margin-bottom: 8px;
+        background: radial-gradient(circle, rgba(22, 20, 18, 0.55) 1.4px, transparent 1.8px) 0 0 / 9px 9px,
+          linear-gradient(160deg, rgba(22, 20, 18, 0.15), rgba(22, 20, 18, 0.45));
+      }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+      <div id="desk"></div>
+      <div id="page-wrap" class="clip" data-start="0" data-duration="5" data-track-index="1">
+        <div id="page">
+          <div id="col">
+            <div id="mast-rule-top"></div>
+            <div id="masthead" data-var-text="masthead">The Morning Ledger</div>
+            <div id="dateline" data-var-text="dateline">Saturday edition · Late final</div>
+            <div id="mast-rule-bot"></div>
+            <div id="kicker" data-var-text="kicker">Opinion</div>
+            <h1 id="headline" data-layout-allow-occlusion data-layout-allow-overlap>The quiet habit that changed how we work</h1>
+            <div id="subhead" data-var-text="subhead">A short read on doing less, better.</div>
+            <div id="byline">Staff writer · 4 min read</div>
+            <div id="body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) {
+            size -= 2;
+            el.style.fontSize = size + "px";
+          }
+          return size;
+        }
+        function esc(s) {
+          return String(s).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+
+        // Headline with the highlighted phrase split into words, so the marker sweeps word by word.
+        var head = String(V.headline);
+        var phrase = String(V.highlight || "").trim();
+        var at = phrase ? head.toLowerCase().indexOf(phrase.toLowerCase()) : -1;
+        if (at < 0) {
+          // Phrase not found: highlight the last three words.
+          var w = head.split(" ");
+          phrase = w.slice(Math.max(0, w.length - 3)).join(" ");
+          at = head.length - phrase.length;
+        }
+        var before = head.slice(0, at), mid = head.slice(at, at + phrase.length), after = head.slice(at + phrase.length);
+        var midWords = mid.split(" ");
+        var midHtml = midWords
+          .map(function (wd, i) {
+            return '<span class="hl" data-layout-allow-occlusion data-layout-allow-overlap id="hl-' + i + '">' + esc(wd + (i < midWords.length - 1 ? " " : "")) + "</span>";
+          })
+          .join("");
+        var headEl = document.getElementById("headline");
+        headEl.innerHTML = esc(before) + midHtml + esc(after);
+
+        // Fake body text: grey lines, three columns, one with a halftone photo.
+        var body = document.getElementById("body");
+        for (var c = 0; c < 3; c++) {
+          var col = document.createElement("div");
+          col.className = "bcol";
+          if (c === 1) {
+            var ph = document.createElement("div");
+            ph.className = "photo";
+            col.appendChild(ph);
+          }
+          for (var l = 0; l < 26; l++) {
+            var b = document.createElement("div");
+            b.className = "bar";
+            var r = ((c * 31 + l * 17) % 23) / 23;
+            b.style.width = (l % 7 === 6 ? 45 + r * 25 : 88 + r * 12) + "%";
+            col.appendChild(b);
+          }
+          body.appendChild(col);
+        }
+
+        function build() {
+          fit(document.getElementById("masthead"), 870, 130, 92, 50);
+          fit(headEl, 870, 470, 120, 64);
+          fit(document.getElementById("subhead"), 870, 120, 46, 30);
+
+          var tl = gsap.timeline({ paused: true });
+          // Frame 0: the whole page lies small and tilted on the desk. Then it pushes in to fill the frame.
+          tl.fromTo(
+            "#page",
+            { scale: 0.56, rotation: -5, x: 10, y: 170, transformOrigin: "590px 760px" },
+            { scale: 1, rotation: 0, x: 0, y: 0, duration: 1.45, ease: "power3.inOut" },
+            0.15,
+          );
+          // Highlighter: one stroke across the phrase, split by word length.
+          var spans = Array.prototype.slice.call(document.querySelectorAll(".hl"));
+          var total = spans.reduce(function (s, e) { return s + e.textContent.length; }, 0) || 1;
+          var t = 1.75, SWEEP = 0.85;
+          spans.forEach(function (sp) {
+            var d = (SWEEP * sp.textContent.length) / total;
+            tl.fromTo(sp, { backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%", duration: d, ease: "none" }, t);
+            t += d;
+          });
+          tl.set({}, {}, 5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

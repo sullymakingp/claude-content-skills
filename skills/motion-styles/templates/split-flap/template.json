@@ -1,0 +1,87 @@
+{
+ "summary": "A departure-board style split-flap sign: every flap clatters through the letters and lands on your words, then a caption fades in.",
+ "best_for": "Countdowns, 'day 30', a destination or result reveal, a one- or two-word hook.",
+ "duration": 4.5,
+ "brand_colours": {
+  "board": "accent_dark",
+  "glyph": "light",
+  "accent": "accent"
+ },
+ "brand_font": {
+  "css_var": "--caption-font",
+  "fallback": "'Inter', sans-serif"
+ },
+ "cues": [
+  {
+   "t": 0.3,
+   "sfx": "click-button-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 0.45,
+   "sfx": "click-hover-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 0.6,
+   "sfx": "click-button-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 0.75,
+   "sfx": "click-hover-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 0.9,
+   "sfx": "click-button-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.05,
+   "sfx": "click-hover-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.2,
+   "sfx": "click-button-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.35,
+   "sfx": "click-hover-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.5,
+   "sfx": "click-button-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.65,
+   "sfx": "click-hover-soft",
+   "gain": -13,
+   "why": "flaps rattling"
+  },
+  {
+   "t": 1.8,
+   "sfx": "tone-ding-high",
+   "gain": -10,
+   "why": "board settles, lamp on"
+  }
+ ],
+ "example": {
+  "line1": "NEXT STOP",
+  "line2": "DAY 30",
+  "caption": "The streak most people never reach"
+ }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"caption","type":"string","label":"Caption box (top)","default":"Meanwhile...","maxLength":24},
+    {"id":"sfx_word","type":"string","label":"Big sound word","default":"Boom!","maxLength":8},
+    {"id":"bubble","type":"string","label":"Speech bubble","default":"Wait... it actually worked?","maxLength":44},
+    {"id":"burst","type":"color","label":"Burst panel colour","default":"#FFD23F"},
+    {"id":"rays","type":"color","label":"Burst rays","default":"#FF4B3E"},
+    {"id":"panel2","type":"color","label":"Second panel","default":"#3FA9F5"},
+    {"id":"ink","type":"color","label":"Ink","default":"#111111"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Comic book</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --burst: #ffd23f; --rays: #ff4b3e; --panel2: #3fa9f5; --ink: #111; --display: "Archivo Black", sans-serif; --letter: "Outfit", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #f4ecd8; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #page { position: absolute; inset: 0; background: radial-gradient(circle, rgba(0, 0, 0, 0.12) 2px, transparent 2.6px) 0 0 / 14px 14px, #f4ecd8; }
+      #cam { position: absolute; inset: 0; }
+      .panel { position: absolute; border: 10px solid var(--ink); overflow: hidden; box-shadow: 12px 12px 0 var(--ink); }
+      #p1 { left: 70px; top: 420px; width: 940px; height: 600px; background: var(--burst); }
+      #p1 .rays { position: absolute; left: -400px; top: -500px; width: 1740px; height: 1600px;
+        background: repeating-conic-gradient(from 0deg at 50% 50%, var(--rays) 0deg 9deg, transparent 9deg 18deg); opacity: 0.85; }
+      #p1 .dots { position: absolute; inset: 0; background: radial-gradient(circle, rgba(0, 0, 0, 0.22) 3px, transparent 3.6px) 0 0 / 18px 18px; }
+      #starsvg { position: absolute; left: 70px; top: 30px; width: 800px; height: 540px; overflow: visible; }
+      #sfx { position: absolute; left: 70px; top: 420px; width: 940px; height: 600px; display: flex; align-items: center; justify-content: center; }
+      #sfx_word { font-family: var(--display); font-size: 220px; color: #fff; text-transform: uppercase; letter-spacing: 0.01em; white-space: nowrap;
+        -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; text-shadow: 12px 12px 0 var(--ink); }
+      #p2 { left: 70px; top: 1060px; width: 880px; height: 360px; background: var(--panel2); }
+      #p2 .dots { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 3px, transparent 3.6px) 0 0 / 16px 16px; }
+      #bub { position: absolute; left: 110px; top: 1095px; width: 700px; padding: 34px 44px; background: #fff; border: 8px solid var(--ink); border-radius: 50%/42%; text-align: center; }
+      #bub::after { content: ""; position: absolute; left: 120px; bottom: -58px; width: 0; height: 0; border-left: 30px solid transparent; border-right: 40px solid transparent; border-top: 62px solid var(--ink); }
+      #bubble { font-family: var(--letter); font-weight: 800; font-size: 54px; line-height: 1.12; text-transform: uppercase; color: var(--ink); }
+      #capbox { position: absolute; left: 70px; top: 310px; padding: 16px 26px; background: #fff3a8; border: 8px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
+      #caption { font-family: var(--letter); font-weight: 800; font-size: 44px; text-transform: uppercase; color: var(--ink); white-space: nowrap; letter-spacing: 0.02em; }
+      .word { display: inline-block; }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+      <div id="page"></div>
+      <div id="stage" class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="cam">
+          <div id="p1" class="panel"><div class="rays" id="rays"></div><div class="dots"></div>
+            <svg id="starsvg" viewBox="0 0 800 540"><polygon id="star" fill="#fff" stroke="#111" stroke-width="10" stroke-linejoin="round" /></svg>
+          </div>
+          <div id="sfx"><div id="sfx_word" data-var-text="sfx_word">Boom!</div></div>
+          <div id="p2" class="panel"><div class="dots"></div></div>
+          <div id="bub"><div id="bubble">Wait... it actually worked?</div></div>
+          <div id="capbox"><div id="caption" data-var-text="caption">Meanwhile...</div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        // Starburst: 14 spikes with uneven lengths (fixed, so every render matches).
+        var pts = [], N = 28, cx = 400, cy = 270;
+        for (var i = 0; i < N; i++) {
+          var a = (i / N) * Math.PI * 2;
+          var r = i % 2 ? 150 + ((i * 37) % 5) * 8 : 270 + ((i * 53) % 7) * 12;
+          pts.push((cx + Math.cos(a) * r * 1.45).toFixed(1) + "," + (cy + Math.sin(a) * r).toFixed(1));
+        }
+        document.getElementById("star").setAttribute("points", pts.join(" "));
+        // Bubble text split into words so it can pop in word by word.
+        var bub = document.getElementById("bubble");
+        bub.innerHTML = String(V.bubble).split(/\s+/).map(function (w, i) { return '<span class="word" id="bw' + i + '">' + w.replace(/[<&>]/g, "") + "</span>"; }).join(" ");
+        var nWords = String(V.bubble).split(/\s+/).length;
+
+        function build() {
+          fit(document.getElementById("caption"), 780, 70, 44, 26);
+          fit(document.getElementById("sfx_word"), 780, 300, 230, 90);
+          fit(bub, 612, 230, 56, 30);
+          var tl = gsap.timeline({ paused: true });
+          tl.fromTo("#capbox", { x: -40, rotation: -6, opacity: 0 }, { x: 0, rotation: -2, opacity: 1, duration: 0.3, ease: "back.out(2)" }, 0.0);
+          tl.fromTo("#p1", { scale: 1.25, rotation: 4, opacity: 0 }, { scale: 1, rotation: -1, opacity: 1, duration: 0.32, ease: "power4.out" }, 0.1);
+          tl.fromTo("#rays", { rotation: 0 }, { rotation: 24, duration: 4.4, ease: "none" }, 0.1);
+          tl.fromTo("#starsvg", { scale: 0, rotation: -30, transformOrigin: "50% 50%" }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.6)" }, 0.5);
+          tl.fromTo("#sfx_word", { scale: 3, rotation: -18, opacity: 0 }, { scale: 1, rotation: -8, opacity: 1, duration: 0.3, ease: "power4.in" }, 0.55);
+          // Impact: the whole page shakes for a few frames as the word hits.
+          tl.to("#cam", { keyframes: { x: [0, -16, 14, -8, 5, 0], y: [0, 10, -8, 5, -2, 0] }, duration: 0.3, ease: "none" }, 0.85);
+          tl.fromTo("#sfx_word", { scale: 1 }, { scale: 1.06, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.inOut", immediateRender: false }, 0.85);
+          tl.fromTo("#p2", { x: 300, opacity: 0, rotation: 3 }, { x: 0, opacity: 1, rotation: 1, duration: 0.35, ease: "power4.out" }, 1.25);
+          tl.fromTo("#bub", { scale: 0.2, opacity: 0, transformOrigin: "20% 100%" }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2.2)" }, 1.55);
+          for (var i = 0; i < nWords; i++) {
+            tl.fromTo("#bw" + i, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.12, ease: "power2.out" }, 1.75 + i * 0.12);
+          }
+          tl.set({}, {}, 4.5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

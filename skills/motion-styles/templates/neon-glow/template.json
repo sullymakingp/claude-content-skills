@@ -1,0 +1,14 @@
+{
+ "summary": "A neon sign on a dark brick wall: the tubes flicker as they warm up, then glow steady with light spilling on the wall.",
+ "best_for": "Night-time or moody hooks, 'open for...' announcements, a one-line mood or offer.",
+ "duration": 4,
+ "brand_colours": {"tube1": "accent", "tube2": "highlight"},
+ "brand_font": {"css_var": "--sub-font", "fallback": "'Montserrat', sans-serif"},
+ "cues": [
+  {"t": 0.2, "sfx": "mechanical-switch-light", "gain": -10, "why": "sign switched on"},
+  {"t": 0.3, "sfx": "digital-glitch-subtle", "gain": -16, "why": "tube flicker"},
+  {"t": 0.62, "sfx": "digital-glitch-clear", "gain": -16, "why": "second line flickers"},
+  {"t": 1.25, "sfx": "tone-ding-low", "gain": -12, "why": "all tubes steady"}
+ ],
+ "example": {"line1": "Open late", "line2": "ideas served daily"}
+}

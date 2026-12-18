@@ -1,0 +1,157 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"title","type":"string","label":"Drawing title","default":"Anatomy of a habit","maxLength":30},
+    {"id":"note","type":"string","label":"Small line under the title","default":"Sheet 1 of 1 · not to scale","maxLength":36},
+    {"id":"label1","type":"string","label":"Callout 1","default":"Cue","maxLength":22},
+    {"id":"label2","type":"string","label":"Callout 2","default":"Routine","maxLength":22},
+    {"id":"label3","type":"string","label":"Callout 3","default":"Reward","maxLength":22},
+    {"id":"paper","type":"color","label":"Blueprint paper","default":"#123F7D"},
+    {"id":"line","type":"color","label":"Lines and text","default":"#EAF2FF"},
+    {"id":"accent","type":"color","label":"Callout numbers","default":"#FFB547"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Blueprint</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --paper: #123f7d; --line: #eaf2ff; --accent: #ffb547; --mono: "JetBrains Mono", monospace; --title-font: "JetBrains Mono", monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #123f7d; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: var(--mono); color: var(--line); }
+      #paper {
+        position: absolute; inset: 0;
+        background:
+          linear-gradient(color-mix(in srgb, var(--line) 20%, transparent) 2px, transparent 2px) -1px -1px / 150px 150px,
+          linear-gradient(90deg, color-mix(in srgb, var(--line) 20%, transparent) 2px, transparent 2px) -1px -1px / 150px 150px,
+          linear-gradient(color-mix(in srgb, var(--line) 8%, transparent) 1px, transparent 1px) 0 0 / 30px 30px,
+          linear-gradient(90deg, color-mix(in srgb, var(--line) 8%, transparent) 1px, transparent 1px) 0 0 / 30px 30px,
+          radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--paper) 85%, #fff 8%), color-mix(in srgb, var(--paper) 80%, #000)),
+          var(--paper);
+      }
+      #frame { position: absolute; left: 40px; top: 40px; right: 40px; bottom: 40px; border: 3px solid color-mix(in srgb, var(--line) 55%, transparent); }
+      #scan { position: absolute; left: 0; width: 1080px; height: 160px; top: 0;
+        background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--line) 16%, transparent) 70%, color-mix(in srgb, var(--line) 45%, transparent) 98%, transparent); }
+      #draw { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      #draw .s { fill: none; stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      #draw .thin { stroke-width: 2.5; }
+      #draw .hid { fill: none; stroke: var(--line); stroke-width: 3; stroke-dasharray: 14 12; opacity: 0.6; }
+      #draw .lead { fill: none; stroke: var(--accent); stroke-width: 3; }
+      #draw .bub { fill: var(--paper); stroke: var(--accent); stroke-width: 4; }
+      #draw .num { fill: var(--accent); font-family: var(--mono); font-weight: 800; font-size: 34px; text-anchor: middle; dominant-baseline: central; }
+      #draw .dim { font-family: var(--mono); font-size: 24px; fill: var(--line); opacity: 0.85; }
+      #kicker { position: absolute; left: 90px; top: 320px; font-size: 24px; letter-spacing: 0.3em; opacity: 0.75; text-transform: uppercase; }
+      #title { position: absolute; left: 90px; top: 362px; width: 900px; font-family: var(--title-font); font-weight: 800; font-size: 74px; line-height: 1.05; text-transform: uppercase; letter-spacing: -0.02em; }
+      #note { position: absolute; left: 92px; font-size: 26px; opacity: 0.7; }
+      .leg { position: absolute; left: 90px; display: flex; align-items: center; gap: 26px; white-space: nowrap; }
+      .leg b { width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--accent); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; flex: 0 0 auto; }
+      .leg span { font-size: 54px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+      .leg-unused { position: absolute; left: 90px; right: 0; bottom: -14px; height: 2px; background: color-mix(in srgb, var(--line) 35%, transparent); }
+    </style>
+    <!-- KIT:BRAND-FONT -->
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+      <div id="paper"></div>
+      <div id="sheet" class="clip" data-start="0" data-duration="5" data-track-index="1" style="position:absolute;inset:0">
+        <div id="frame"></div>
+        <div id="scan" data-layout-ignore></div>
+        <div id="kicker">Drawing no. 07</div>
+        <div id="title" data-var-text="title">Anatomy of a habit</div>
+        <div id="note" data-var-text="note">Sheet 1 of 1 · not to scale</div>
+        <svg id="draw" viewBox="0 0 1080 1920">
+          <g id="art" transform="translate(540 868) scale(1.08) translate(-540 -900)">
+          <g id="obj">
+            <!-- Isometric box: top face, visible edges, hidden edges, details. Edge 250, height 260. -->
+            <path class="s dr" pathLength="1" d="M540 640 L756 765 L540 890 L324 765 Z" />
+            <path class="s dr" pathLength="1" d="M324 765 L324 1025 L540 1150 L756 1025 L756 765" />
+            <path class="s dr" pathLength="1" d="M540 890 L540 1150" />
+            <path class="hid" id="hid" d="M540 640 L540 900 M540 900 L324 1025 M540 900 L756 1025" />
+            <ellipse class="s thin dr" pathLength="1" cx="540" cy="765" rx="118" ry="68" />
+            <ellipse class="s thin dr" pathLength="1" cx="540" cy="765" rx="70" ry="40" />
+            <path class="s thin dr" pathLength="1" d="M594 960 L712 892 L712 952 L594 1020 Z" />
+            <path class="s thin dr" pathLength="1" d="M372 905 L492 975 M372 945 L492 1015 M372 985 L492 1055" />
+            <!-- Dimension line on the right edge. -->
+            <path class="s thin dr" pathLength="1" d="M776 765 L846 765 M776 1025 L846 1025 M826 765 L826 1025 M816 785 L826 765 L836 785 M816 1005 L826 1025 L836 1005" />
+            <text class="dim" id="dimtxt" x="850" y="903">260</text>
+          </g>
+          <g id="callouts">
+            <path class="lead" id="lead1" pathLength="1" d="M230 610 L300 610 L480 735" />
+            <path class="lead" id="lead2" pathLength="1" d="M200 1100 L250 1100 L420 990" />
+            <path class="lead" id="lead3" pathLength="1" d="M820 1150 L760 1150 L660 990" />
+            <g id="b1"><circle class="bub" cx="196" cy="610" r="32" /><text class="num" x="196" y="611">1</text></g>
+            <g id="b2"><circle class="bub" cx="166" cy="1100" r="32" /><text class="num" x="166" y="1101">2</text></g>
+            <g id="b3"><circle class="bub" cx="854" cy="1150" r="32" /><text class="num" x="854" y="1151">3</text></g>
+          </g>
+          </g>
+        </svg>
+        <div class="leg" id="leg1" style="top: 1262px"><b>1</b><span id="label1" data-var-text="label1">Cue</span></div>
+        <div class="leg" id="leg2" style="top: 1262px"><b>2</b><span id="label2" data-var-text="label2">Routine</span></div>
+        <div class="leg" id="leg3" style="top: 1262px"><b>3</b><span id="label3" data-var-text="label3">Reward</span></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var DECL = JSON.parse(document.documentElement.getAttribute("data-composition-variables"));
+        var got = window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {};
+        var V = {};
+        DECL.forEach(function (d) {
+          V[d.id] = got[d.id] !== undefined && got[d.id] !== null ? got[d.id] : d.default;
+          if (d.type === "color") document.documentElement.style.setProperty("--" + d.id.replace(/_/g, "-"), V[d.id]);
+        });
+        function fit(el, maxW, maxH, size, min) {
+          el.style.fontSize = size + "px";
+          while (size > min && (el.scrollWidth > maxW + 1 || el.scrollHeight > maxH + 1)) { size -= 2; el.style.fontSize = size + "px"; }
+          return size;
+        }
+        function build() {
+          var title = document.getElementById("title");
+          fit(title, 900, 170, 74, 40);
+          var note = document.getElementById("note");
+          note.style.top = 362 + title.offsetHeight + 14 + "px";
+          // The legend: three rows under the drawing, all left of x 950.
+          var size = 54;
+          ["label1", "label2", "label3"].forEach(function (id) { size = Math.min(size, fit(document.getElementById(id), 760, 68, 54, 30)); });
+          ["label1", "label2", "label3"].forEach(function (id, i) {
+            document.getElementById(id).style.fontSize = size + "px";
+          });
+          // Three rows under the drawing, between y 1250 and 1430.
+          ["leg1", "leg2", "leg3"].forEach(function (id, i) {
+            var el = document.getElementById(id);
+            el.style.top = 1205 + i * 74 + "px";
+          });
+
+          var tl = gsap.timeline({ paused: true });
+          tl.fromTo("#scan", { y: 200 }, { y: 1500, duration: 1.6, ease: "power1.inOut" }, 0);
+          tl.fromTo("#scan", { opacity: 1 }, { opacity: 0, duration: 0.3, immediateRender: false }, 1.4);
+          // Title types on, a letter at a time.
+          var full = title.textContent;
+          var shown = -1;
+          var tdriver = {}, tv = 0;
+          Object.defineProperty(tdriver, "n", {
+            get: function () { return tv; },
+            set: function (v) { tv = v; var k = Math.round(v); if (k !== shown) { shown = k; title.textContent = full.slice(0, k) + (k < full.length ? "_" : ""); } },
+          });
+          tl.fromTo(tdriver, { n: 0 }, { n: full.length, duration: Math.min(0.9, 0.035 * full.length), ease: "none" }, 0.05);
+          tl.fromTo(["#kicker", "#note"], { opacity: 0 }, { opacity: 0.72, duration: 0.4, stagger: 0.2 }, 0.2);
+          tl.fromTo("#draw .dr", { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut", stagger: 0.16 }, 0.45);
+          tl.fromTo("#hid", { opacity: 0 }, { opacity: 0.6, duration: 0.5 }, 1.6);
+          tl.fromTo("#dimtxt", { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, 1.9);
+          [1, 2, 3].forEach(function (n, i) {
+            var at = 2.15 + i * 0.32;
+            tl.fromTo("#b" + n, { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.35, ease: "back.out(2.2)" }, at);
+            tl.fromTo("#lead" + n, { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, at + 0.1);
+            tl.fromTo("#leg" + n, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: "expo.out" }, at + 0.15);
+          });
+          tl.set({}, {}, 5);
+          window.__timelines["main"] = tl;
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+        else build();
+      })();
+    </script>
+  </body>
+</html>

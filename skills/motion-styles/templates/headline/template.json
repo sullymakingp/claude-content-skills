@@ -1,0 +1,12 @@
+{
+ "summary": "A newspaper page pushes in from the desk and one phrase of the headline gets a highlighter sweep.",
+ "best_for": "Hooks that quote a claim, a 'they said it' moment, news-style framing of your point.",
+ "duration": 5,
+ "brand_colours": {"marker": "highlight"},
+ "brand_font": {"css_var": "--label", "fallback": "'Inter', sans-serif"},
+ "cues": [
+  {"t": 0.85, "sfx": "whoosh-medium-soft", "gain": -10, "why": "page pushes in"},
+  {"t": 1.78, "sfx": "swish-medium", "gain": -12, "why": "highlighter stroke starts"}
+ ],
+ "example": {"headline": "The quiet habit that changed how we work", "highlight": "changed how we work"}
+}

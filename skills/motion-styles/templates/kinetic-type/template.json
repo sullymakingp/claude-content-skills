@@ -1,0 +1,15 @@
+{
+ "summary": "Poster-style kinetic type: each line of a short phrase is scaled to full width and slams in, then one word gets an accent box.",
+ "best_for": "Hooks, bold opinions, a one-line takeaway, chapter cards between clips.",
+ "duration": 4,
+ "brand_colours": {"bg": "accent_dark", "ink": "text", "accent": "accent"},
+ "brand_font": {"css_var": "--display", "fallback": "'Archivo Black', sans-serif"},
+ "cues": [
+  {"t": 0.08, "sfx": "whoosh-fast-soft", "gain": -11, "why": "first line slams in"},
+  {"t": 0.42, "sfx": "pop-small-bubble", "gain": -10, "why": "line 2"},
+  {"t": 0.76, "sfx": "pop-small-bubble", "gain": -10, "why": "line 3"},
+  {"t": 1.1, "sfx": "pop-small-bubble", "gain": -10, "why": "line 4"},
+  {"t": 1.55, "sfx": "impact-medium-firm", "gain": -10, "why": "accent box wipes on"}
+ ],
+ "example": {"phrase": "Stop posting and hoping", "accent_word": "hoping"}
+}

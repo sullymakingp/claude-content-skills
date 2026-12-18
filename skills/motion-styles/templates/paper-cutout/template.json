@@ -1,0 +1,13 @@
+{
+ "summary": "A layered paper-craft landscape: cut-paper hills rise in back to front, the sun comes up, clouds slide in, and a torn paper label with your title drops and wobbles into place.",
+ "best_for": "Calm or wholesome topics, routines, intros, seasonal or travel moments.",
+ "duration": 4.5,
+ "brand_colours": {"ink": "accent_dark", "sun": "highlight"},
+ "brand_font": {"css_var": "--display", "fallback": "'Outfit', sans-serif"},
+ "cues": [
+  {"t": 0.3, "sfx": "zip-in-soft", "gain": -13, "why": "paper hills rise"},
+  {"t": 0.6, "sfx": "swish-soft", "gain": -14, "why": "front layer"},
+  {"t": 1.3, "sfx": "pop-small-out", "gain": -9, "why": "label lands"}
+ ],
+ "example": {"title": "Slow mornings", "subtitle": "a gentler way to start"}
+}

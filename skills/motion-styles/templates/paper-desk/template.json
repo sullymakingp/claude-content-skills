@@ -1,0 +1,45 @@
+{
+ "summary": "A cutting-mat desk: a printed chart lies taped down, a handwritten note slides in and writes itself, a 'THE HOOK' sticky note slaps on and a red marker circles the key line.",
+ "best_for": "Planning and strategy content, 'here's my process', breaking down a hook or a framework.",
+ "duration": 5.5,
+ "brand_colours": {
+  "accent": "accent",
+  "sticky_colour": "highlight"
+ },
+ "brand_font": {
+  "css_var": "--print",
+  "fallback": "'Inter', sans-serif"
+ },
+ "cues": [
+  {
+   "t": 0.5,
+   "sfx": "swish-medium",
+   "gain": -12,
+   "why": "notes slide onto the mat"
+  },
+  {
+   "t": 0.98,
+   "sfx": "pop-small-bubble",
+   "gain": -9,
+   "why": "push pin"
+  },
+  {
+   "t": 2.86,
+   "sfx": "pop-small-in",
+   "gain": -8,
+   "why": "sticky note slaps down"
+  },
+  {
+   "t": 3.42,
+   "sfx": "swish-soft",
+   "gain": -12,
+   "why": "marker circles the line"
+  }
+ ],
+ "example": {
+  "sticky": "THE HOOK",
+  "note1": "First 2 seconds:",
+  "note2": "show the result",
+  "note3": "then explain it"
+ }
+}
